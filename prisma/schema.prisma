@@ -1,0 +1,86 @@
+generator client {
+  provider        = "prisma-client-js"
+  engineType      = "library"
+  previewFeatures = ["driverAdapters"]
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model User {
+  id                String    @id @default(cuid())
+  email             String    @unique
+  username          String    @unique
+  password          String
+  name              String?
+  pterodactyl_id    Int?      @unique
+  cpu_limit         Int       @default(0)
+  memory_limit      Int       @default(0)
+  disk_limit        Int       @default(0)
+  databases_limit   Int       @default(0)
+  backups_limit      Int       @default(0)
+  allocations_limit Int       @default(0)
+  coins             Int       @default(0)
+  role              String    @default("USER") // USER or ADMIN
+  servers           Server[]
+  payments          Payment[]
+  codes             UserCode[]
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+}
+
+model Code {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  coins     Int      @default(0)
+  cpu       Int      @default(0)
+  memory    Int      @default(0)
+  disk      Int      @default(0)
+  maxUses   Int      @default(1)
+  usedCount Int      @default(0)
+  expiresAt DateTime?
+  createdAt DateTime @default(now())
+  users     UserCode[]
+}
+
+model UserCode {
+  id      String @id @default(cuid())
+  userId  String
+  codeId  String
+  user    User   @relation(fields: [userId], references: [id])
+  code    Code   @relation(fields: [codeId], references: [id])
+  @@unique([userId, codeId])
+}
+
+model Payment {
+  id            String   @id @default(cuid())
+  transactionId String   @unique // The UTR/Transaction ID from the user
+  amount        Float
+  plan          String
+  status        String   @default("pending") // pending, approved, rejected
+  user          User     @relation(fields: [userId], references: [id])
+  userId        String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+ model Server {
+  id          String   @id @default(cuid())
+  name        String
+  panelId     Int      @unique // Pterodactyl ID
+  identifier  String   @unique // Pterodactyl short UUID
+  cpu         Int      @default(100)   // Allocated CPU %
+  memory      Int      @default(2048)  // Allocated RAM in MB
+  disk        Int      @default(10240) // Allocated Disk in MB
+  databases   Int      @default(0)
+  backups     Int      @default(0)
+  allocations Int      @default(1)
+  plan        String
+  ipAddress   String?
+  status      String   @default("installing") // installing, running, suspended
+  user        User     @relation(fields: [userId], references: [id])
+  userId      String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
