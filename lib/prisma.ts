@@ -8,28 +8,36 @@ declare global {
 }
 
 function getPrismaClient(): PrismaClient {
-  const url = process.env.DATABASE_URL;
-  const authToken = process.env.TURSO_AUTH_TOKEN;
+  const rawUrl = process.env.DATABASE_URL;
+  const rawToken = process.env.TURSO_AUTH_TOKEN;
 
-  if (!url || url.trim() === "" || url === "undefined") {
-    // If we're on the server, we need the URL. Return the proxy.
+  // Extremely strict check for the URL
+  const isValidUrl = rawUrl && 
+                     typeof rawUrl === "string" && 
+                     rawUrl.trim() !== "" && 
+                     rawUrl !== "undefined" && 
+                     rawUrl.startsWith("libsql://");
+
+  if (!isValidUrl) {
     return new Proxy({} as PrismaClient, {
       get(target, prop) {
         if (prop === "then" || prop === "constructor") return undefined;
-        throw new Error(`PrismaClient: DATABASE_URL is missing in environment. Please check Vercel settings.`);
+        throw new Error(`CRITICAL: DATABASE_URL is invalid or missing in Vercel. Current value: ${rawUrl}. Please check Project Settings -> Environment Variables.`);
       }
     });
   }
 
-  // Use global client for development to prevent hot-reload leaks
+  const url = rawUrl.trim();
+  const authToken = rawToken?.trim();
+
   if (process.env.NODE_ENV === "production") {
-    const libsql = createClient({ url: url.trim(), authToken: authToken?.trim() });
+    const libsql = createClient({ url, authToken });
     const adapter = new PrismaLibSql(libsql as any);
     return new PrismaClient({ adapter });
   }
 
   if (!global.prisma) {
-    const libsql = createClient({ url: url.trim(), authToken: authToken?.trim() });
+    const libsql = createClient({ url, authToken });
     const adapter = new PrismaLibSql(libsql as any);
     global.prisma = new PrismaClient({ adapter });
   }
