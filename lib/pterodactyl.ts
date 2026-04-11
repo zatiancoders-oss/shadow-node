@@ -96,7 +96,9 @@ export async function createPterodactylUser(email: string, username: string) {
   });
 
   if (!response.ok) {
-    throw new Error("Failed to create Pterodactyl user.");
+    const errorData = await response.json().catch(() => ({}));
+    const detail = errorData.errors?.[0]?.detail || response.statusText;
+    throw new Error(`Pterodactyl: ${detail}`);
   }
 
   const data = await response.json();

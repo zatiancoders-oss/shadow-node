@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 export async function POST(req: Request) {
   try {
-    const { email, username, password, name } = await req.json();
+    let { email, username, password, name } = await req.json();
 
     if (!email || !username || !password) {
       return NextResponse.json(
@@ -15,6 +15,9 @@ export async function POST(req: Request) {
         { status: 400 }
       );
     }
+
+    email = email.trim().toLowerCase();
+    username = username.trim();
 
     // Check if user already exists
     const existingUser = await prisma.user.findFirst({
@@ -72,9 +75,13 @@ export async function POST(req: Request) {
     return NextResponse.json(userWithoutPassword, { status: 201 });
 
   } catch (error: any) {
-    console.error("Registration error:", error);
+    console.error("Registration error details:", {
+      message: error.message,
+      stack: error.stack,
+      error
+    });
     return NextResponse.json(
-      { error: "An unexpected error occurred during registration" },
+      { error: `Registration failed: ${error.message}` },
       { status: 500 }
     );
   }

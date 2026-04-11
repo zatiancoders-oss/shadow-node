@@ -1,0 +1,26 @@
+
+const fs = require('fs');
+const env = fs.readFileSync('.env', 'utf8');
+
+function getEnvVar(name) {
+  const match = env.match(new RegExp(`${name}="?([^"\\n]*)"?`));
+  return match ? match[1] : null;
+}
+
+const PTERO_URL = getEnvVar('PTERODACTYL_URL');
+const PTERO_API_KEY = getEnvVar('PTERODACTYL_API_KEY');
+
+async function checkUser(email) {
+  console.log(`Checking Pterodactyl user: ${email}`);
+  const response = await fetch(`${PTERO_URL}/api/application/users?filter[email]=${email}`, {
+    headers: {
+      "Authorization": `Bearer ${PTERO_API_KEY}`,
+      "Accept": "Application/vnd.pterodactyl.v1+json",
+    },
+  });
+  const data = await response.json();
+  console.log(JSON.stringify(data, null, 2));
+}
+
+checkUser('imkira@gmail.com');
+checkUser('imkira'); // Check username filter just in case
