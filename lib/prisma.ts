@@ -12,7 +12,13 @@ function createPrismaClient() {
   const authToken = process.env.TURSO_AUTH_TOKEN;
 
   if (!url) {
-    throw new Error("DATABASE_URL environment variable is not set.");
+    // Return a dummy proxy during build if URL is missing
+    console.warn("DATABASE_URL is missing. Prisma will only work at runtime if it is provided.");
+    return new Proxy({} as PrismaClient, {
+      get() {
+        throw new Error("PrismaClient was accessed but DATABASE_URL is missing.");
+      }
+    });
   }
 
   const libsql = createClient({ url, authToken });
