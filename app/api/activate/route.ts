@@ -3,6 +3,8 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
+export const dynamic = "force-dynamic";
+
 export async function POST(req: Request) {
   try {
     const session = await getServerSession(authOptions);
@@ -66,7 +68,7 @@ export async function POST(req: Request) {
         amount,
         plan,
         status: "approved", // auto-approving for instant activation as requested
-        userId: session.user.id
+        userId: (session.user as any).id
       }
     });
 

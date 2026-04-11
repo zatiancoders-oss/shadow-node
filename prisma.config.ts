@@ -16,5 +16,4 @@ export default defineConfig({
   datasource: {
     url: `${process.env.DATABASE_URL}?authToken=${process.env.TURSO_AUTH_TOKEN}`,
   },
-  adapter: () => new PrismaLibSql(libsql),
 });

@@ -3,6 +3,8 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
+export const dynamic = "force-dynamic";
+
 const PRICES: Record<string, number> = {
   memory: 100,      // 100 coins per 1GB (1024MB)
   cpu: 100,         // 100 coins per 100% CPU
