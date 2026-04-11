@@ -34,8 +34,8 @@ export default function RegisterPage() {
       } else {
         router.push("/login?registered=true");
       }
-    } catch (err) {
-      setError("An unexpected error occurred");
+    } catch (err: any) {
+      setError(`Client Error: ${err.message || "An unexpected error occurred"}`);
     } finally {
       setLoading(false);
     }
