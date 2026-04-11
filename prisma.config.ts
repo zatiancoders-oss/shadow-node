@@ -3,10 +3,8 @@ import { defineConfig } from "prisma/config";
 import { createClient } from "@libsql/client";
 import { PrismaLibSql } from "@prisma/adapter-libsql";
 
-const libsql = createClient({
-  url: process.env.DATABASE_URL!,
-  authToken: process.env.TURSO_AUTH_TOKEN!,
-});
+const dbUrl = process.env.DATABASE_URL || "libsql://placeholder.turso.io";
+const authToken = process.env.TURSO_AUTH_TOKEN || "placeholder";
 
 export default defineConfig({
   schema: "prisma/schema.prisma",
@@ -14,6 +12,6 @@ export default defineConfig({
     path: "prisma/migrations",
   },
   datasource: {
-    url: `${process.env.DATABASE_URL}?authToken=${process.env.TURSO_AUTH_TOKEN}`,
+    url: `${dbUrl}?authToken=${authToken}`,
   },
 });
