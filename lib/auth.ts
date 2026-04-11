@@ -58,10 +58,14 @@ export const authOptions: AuthOptions = {
     },
     async session({ session, token }: any) {
       if (token) {
-        (session.user as any).id = token.id;
-        (session.user as any).username = token.username;
-        (session.user as any).pterodactyl_id = token.pterodactyl_id;
-        (session.user as any).role = token.role;
+        // @ts-ignore
+        session.user.id = token.id;
+        // @ts-ignore
+        session.user.username = token.username;
+        // @ts-ignore
+        session.user.pterodactyl_id = token.pterodactyl_id;
+        // @ts-ignore
+        session.user.role = token.role;
       }
       return session;
     },

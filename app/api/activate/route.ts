@@ -67,8 +67,8 @@ export async function POST(req: Request) {
         transactionId,
         amount,
         plan,
-        status: "approved", // auto-approving for instant activation as requested
-        userId: (session.user as any).id
+        // @ts-ignore
+        userId: session.user.id
       }
     });
 
