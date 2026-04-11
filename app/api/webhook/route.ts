@@ -10,10 +10,6 @@ import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
 
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY as string, {
-  apiVersion: "2025-02-24-preview" as any,
-});
-
 const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
 
 const PLAN_CONFIGS = {
@@ -43,8 +39,16 @@ const PLAN_CONFIGS = {
   },
 };
 
-
 export async function POST(req: Request) {
+  try {
+    if (!process.env.STRIPE_SECRET_KEY) {
+      console.warn("STRIPE_SECRET_KEY is missing.");
+      return NextResponse.json({ error: "Missing key" }, { status: 500 });
+    }
+
+    const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
+      apiVersion: "2025-02-24-preview" as any,
+    });
   const body = await req.text();
   const signature = (await headers()).get("stripe-signature") as string;
 

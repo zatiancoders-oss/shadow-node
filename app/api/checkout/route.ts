@@ -3,10 +3,6 @@ import Stripe from "stripe";
 
 export const dynamic = "force-dynamic";
 
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY as string, {
-  apiVersion: "2025-02-24-preview" as any,
-});
-
 const PLANS = {
   starter: {
     name: "Starter Plan",
@@ -24,6 +20,14 @@ const PLANS = {
 
 export async function POST(req: Request) {
   try {
+    if (!process.env.STRIPE_SECRET_KEY) {
+       console.warn("STRIPE_SECRET_KEY is missing during build/runtime.");
+       return NextResponse.json({ error: "Service unavailable" }, { status: 503 });
+    }
+
+    const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
+      apiVersion: "2025-02-24-preview" as any,
+    });
     const { plan } = await req.json();
     const selectedPlan = PLANS[plan as keyof typeof PLANS];
 
