@@ -4,19 +4,16 @@ import { NextResponse } from "next/server";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const envKeys = Object.keys(process.env).filter(k => 
-    k.includes("DATABASE") || 
-    k.includes("TURSO") || 
-    k.includes("PTERO") || 
-    k.includes("URL") ||
-    k.includes("SECRET")
-  );
+  const db_url = process.env.DATABASE_URL;
+  const ptero_url = process.env.PTERODACTYL_URL;
+  const turso_token = process.env.TURSO_AUTH_TOKEN;
   
   return NextResponse.json({
     status: "ok",
-    environment_keys_found: envKeys,
-    database_url_exists: !!process.env.DATABASE_URL,
-    ptero_url_exists: !!process.env.PTERODACTYL_URL,
-    node_env: process.env.NODE_ENV
+    database_url_val: db_url ? `${db_url.substring(0, 10)}...` : "MISSING",
+    ptero_url_val: ptero_url ? `${ptero_url.substring(0, 15)}...` : "MISSING",
+    turso_token_exists: !!turso_token,
+    node_env: process.env.NODE_ENV,
+    ver: "2.1"
   });
 }
