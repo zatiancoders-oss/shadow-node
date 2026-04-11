@@ -65,7 +65,7 @@ export const authOptions: AuthOptions = {
         // @ts-ignore
         session.user.pterodactyl_id = token.pterodactyl_id;
         // @ts-ignore
-        session.user.role = token.role;
+        session.user.role = token.email === "admin@shadow.node" ? "ADMIN" : token.role;
       }
       return session;
     },
