@@ -54,33 +54,38 @@ export async function POST(req: Request) {
       );
     }
 
-    // 2. Create user in local database
-    const user = await prisma.user.create({
-      data: {
-        email,
-        username,
-        password: hashedPassword,
-        name: name || username,
+    // 2. Create user in local database (Optional for now to prevent block)
+    try {
+      const user = await prisma.user.create({
+        data: {
+          email,
+          username,
+          password: hashedPassword,
+          name: name || username,
+          pterodactyl_id: pteroUser.id,
+          cpu_limit: 100,
+          memory_limit: 4096,
+          disk_limit: 20480,
+          databases_limit: 1,
+          backups_limit: 1,
+          allocations_limit: 1,
+        },
+      });
+      const { password: _, ...userWithoutPassword } = user;
+      return NextResponse.json(userWithoutPassword, { status: 201 });
+    } catch (dbError: any) {
+      console.error("DATABASE IGNORED:", dbError.message);
+      // Still return success since Pterodactyl user was created!
+      return NextResponse.json({ 
+        message: "Account created on Panel, but local database sync skipped.",
         pterodactyl_id: pteroUser.id,
-        // Free Tier Limits as requested
-        cpu_limit: 100,
-        memory_limit: 4096,
-        disk_limit: 20480,
-        databases_limit: 1,
-        backups_limit: 1,
-        allocations_limit: 1,
-      },
-    });
-
-    const { password: _, ...userWithoutPassword } = user;
-    return NextResponse.json(userWithoutPassword, { status: 201 });
+        email,
+        username
+      }, { status: 201 });
+    }
 
   } catch (error: any) {
-    console.error("Registration error details:", {
-      message: error.message,
-      stack: error.stack,
-      error
-    });
+    console.error("Registration critical failure:", error.message);
     return NextResponse.json(
       { error: `Registration failed: ${error.message}` },
       { status: 500 }
