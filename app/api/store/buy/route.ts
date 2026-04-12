@@ -1,17 +1,18 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
+import { db } from "@/lib/firebase";
+import { FieldValue } from "firebase-admin/firestore";
 
 export const dynamic = "force-dynamic";
 
 const PRICES: Record<string, number> = {
-  memory: 100,      // 100 coins per 1GB (1024MB)
-  cpu: 100,         // 100 coins per 100% CPU
-  disk: 50,          // 50 coins per 10GB (10240MB)
-  allocation: 50,    // 50 coins per 1 Allocation
-  backup: 20,       // 20 coins per 1 Backup
-  database: 20,     // 20 coins per 1 Database
+  memory: 100,
+  cpu: 100,
+  disk: 50,
+  allocation: 50,
+  backup: 20,
+  database: 20,
 };
 
 export async function POST(req: Request) {
@@ -27,28 +28,23 @@ export async function POST(req: Request) {
     if (!resource || !amount || amount <= 0) {
       return NextResponse.json({ error: "Invalid resource or amount" }, { status: 400 });
     }
-
     if (!PRICES[resource]) {
       return NextResponse.json({ error: "Invalid resource type" }, { status: 400 });
     }
 
     const totalPrice = PRICES[resource] * amount;
 
-    // 1. Get user coins
-    const user = await prisma.user.findUnique({
-      where: { id: userId }
-    });
-
-    if (!user) {
+    const userDoc = await db.collection("users").doc(userId).get();
+    if (!userDoc.exists) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
+    const user = userDoc.data() as any;
 
     if (user.coins < totalPrice) {
       return NextResponse.json({ error: "Coins kam hain, aur codes use karo" }, { status: 400 });
     }
 
-    // 2. Map resource to DB field and actual increment value
-    const resourceMap: Record<string, { field: string, increment: number }> = {
+    const resourceMap: Record<string, { field: string; increment: number }> = {
       memory: { field: "memory_limit", increment: amount * 1024 },
       cpu: { field: "cpu_limit", increment: amount * 100 },
       disk: { field: "disk_limit", increment: amount * 10240 },
@@ -59,19 +55,12 @@ export async function POST(req: Request) {
 
     const target = resourceMap[resource];
 
-    // 3. Perform the purchase
-    await prisma.user.update({
-      where: { id: userId },
-      data: {
-        coins: { decrement: totalPrice },
-        [target.field]: { increment: target.increment }
-      }
+    await userDoc.ref.update({
+      coins: FieldValue.increment(-totalPrice),
+      [target.field]: FieldValue.increment(target.increment),
     });
 
-    return NextResponse.json({ 
-      success: true, 
-      message: `Successfully purchased ${amount} unit(s) of ${resource}!` 
-    });
+    return NextResponse.json({ success: true, message: `Successfully purchased ${amount} unit(s) of ${resource}!` });
 
   } catch (error: any) {
     console.error("Purchase error:", error);

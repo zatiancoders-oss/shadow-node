@@ -1,7 +1,7 @@
 import { AuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
-import { prisma } from "@/lib/prisma";
+import { db } from "@/lib/firebase";
 
 export const authOptions: AuthOptions = {
   providers: [
@@ -16,20 +16,23 @@ export const authOptions: AuthOptions = {
           throw new Error("Invalid credentials");
         }
 
-        const user = await prisma.user.findUnique({
-          where: {
-            email: credentials.email,
-          },
-        });
+        const snapshot = await db
+          .collection("users")
+          .where("email", "==", credentials.email.trim().toLowerCase())
+          .limit(1)
+          .get();
+
+        if (snapshot.empty) {
+          throw new Error("Invalid credentials");
+        }
+
+        const user = snapshot.docs[0].data();
 
         if (!user || !user.password) {
           throw new Error("Invalid credentials");
         }
 
-        const isPasswordCorrect = await bcrypt.compare(
-          credentials.password,
-          user.password
-        );
+        const isPasswordCorrect = await bcrypt.compare(credentials.password, user.password);
 
         if (!isPasswordCorrect) {
           throw new Error("Invalid credentials");
@@ -58,14 +61,10 @@ export const authOptions: AuthOptions = {
     },
     async session({ session, token }: any) {
       if (token) {
-        // @ts-ignore
         session.user.id = token.id;
-        // @ts-ignore
         session.user.username = token.username;
-        // @ts-ignore
         session.user.pterodactyl_id = token.pterodactyl_id;
-        // @ts-ignore
-        session.user.role = token.email === "admin@shadow.node" ? "ADMIN" : token.role;
+        session.user.role = token.role;
       }
       return session;
     },

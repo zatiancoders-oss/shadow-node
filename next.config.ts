@@ -2,10 +2,8 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   serverExternalPackages: [
-    "@prisma/client",
-    "prisma",
-    "@libsql/client",
-    "@prisma/adapter-libsql",
+    "firebase-admin",
+    "@google-cloud/firestore",
   ],
 };
 

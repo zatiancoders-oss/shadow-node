@@ -1,7 +1,7 @@
 import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 import { authOptions } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
+import { db } from "@/lib/firebase";
 
 export const dynamic = "force-dynamic";
 
@@ -28,15 +28,17 @@ export default async function DashboardPage() {
 
   const sessionUser = session.user as any;
 
-  // Fetch full user data including resource limits
-  const user = await prisma.user.findUnique({
-    where: { id: sessionUser.id },
-    include: { servers: true }
-  });
-
-  if (!user) {
+  // Fetch user from Firestore
+  const userDoc = await db.collection("users").doc(sessionUser.id).get();
+  if (!userDoc.exists) {
     redirect("/login");
   }
+  const user = userDoc.data() as any;
+
+  // Fetch user's servers
+  const serversSnap = await db.collection("servers").where("userId", "==", sessionUser.id).get();
+  const servers = serversSnap.docs.map(d => d.data());
+  user.servers = servers;
 
   const pteroUrl = process.env.PTERODACTYL_URL;
 
