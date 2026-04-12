@@ -11,6 +11,5 @@ export default defineConfig({
   },
   datasource: {
     url: dbUrl,
-    directUrl: directUrl,
   },
 });
