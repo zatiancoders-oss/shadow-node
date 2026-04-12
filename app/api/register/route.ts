@@ -6,6 +6,7 @@ import { createPterodactylUser } from "@/lib/pterodactyl";
 export const dynamic = "force-dynamic";
 
 export async function POST(req: Request) {
+  console.log("DEBUG: Registration attempt started - NEW CODE v2");
   try {
     let { email, username, password, name } = await req.json();
 
