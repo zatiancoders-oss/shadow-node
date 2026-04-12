@@ -22,12 +22,12 @@ export async function POST(req: Request) {
     }
 
     const softwareInfo: Record<string, any> = {
-      paper: { nestId: 1, eggId: 3, image: "ghcr.io/pterodactyl/yolks:java_17", startup: "java -Xms128M -Xmx{{SERVER_MEMORY}}M -XX:+UseG1GC -jar {{SERVER_JARFILE}}", env: { SERVER_JARFILE: "server.jar", MINECRAFT_VERSION: "latest" } },
-      spigot: { nestId: 1, eggId: 3, image: "ghcr.io/pterodactyl/yolks:java_17", startup: "java -Xms128M -Xmx{{SERVER_MEMORY}}M -jar {{SERVER_JARFILE}}", env: { SERVER_JARFILE: "server.jar", MINECRAFT_VERSION: "latest" } },
+      paper: { nestId: 1, eggId: 3, image: "ghcr.io/pterodactyl/yolks:java_17", startup: "java -Xms128M -Xmx{{SERVER_MEMORY}}M -XX:+UseG1GC -jar {{SERVER_JARFILE}}", env: { SERVER_JARFILE: "server.jar", MINECRAFT_VERSION: "latest", BUILD_NUMBER: "latest" } },
+      spigot: { nestId: 1, eggId: 3, image: "ghcr.io/pterodactyl/yolks:java_17", startup: "java -Xms128M -Xmx{{SERVER_MEMORY}}M -jar {{SERVER_JARFILE}}", env: { SERVER_JARFILE: "server.jar", MINECRAFT_VERSION: "latest", BUILD_NUMBER: "latest" } },
       vanilla: { nestId: 1, eggId: 4, image: "ghcr.io/pterodactyl/yolks:java_17", startup: "java -Xms128M -Xmx{{SERVER_MEMORY}}M -jar {{SERVER_JARFILE}}", env: { SERVER_JARFILE: "server.jar", MINECRAFT_VERSION: "latest" } },
       forge: { nestId: 1, eggId: 2, image: "ghcr.io/pterodactyl/yolks:java_17", startup: "java -Xms128M -Xmx{{SERVER_MEMORY}}M -jar {{SERVER_JARFILE}}", env: { FORGE_VERSION: "1.20.1", SERVER_JARFILE: "server.jar" } },
       bungeecord: { nestId: 1, eggId: 1, image: "ghcr.io/pterodactyl/yolks:java_17", startup: "java -Xms128M -Xmx{{SERVER_MEMORY}}M -jar {{SERVER_JARFILE}}", env: { BEY_VERSION: "latest", SERVER_JARFILE: "bungeecord.jar" } },
-      purpur: { nestId: 1, eggId: 3, image: "ghcr.io/pterodactyl/yolks:java_17", startup: "java -Xms128M -Xmx{{SERVER_MEMORY}}M -jar {{SERVER_JARFILE}}", env: { SERVER_JARFILE: "server.jar", MINECRAFT_VERSION: "latest" } },
+      purpur: { nestId: 1, eggId: 3, image: "ghcr.io/pterodactyl/yolks:java_17", startup: "java -Xms128M -Xmx{{SERVER_MEMORY}}M -jar {{SERVER_JARFILE}}", env: { SERVER_JARFILE: "server.jar", MINECRAFT_VERSION: "latest", BUILD_NUMBER: "latest" } },
     };
 
     const selectedSoftware = softwareInfo[software] || softwareInfo.paper;
