@@ -47,12 +47,12 @@ export async function POST(req: Request) {
     const serversSnap = await db.collection("servers").where("userId", "==", userId).get();
     const servers = serversSnap.docs.map(d => d.data());
 
-    const usedMemory = servers.reduce((acc, s) => acc + (s.memory || 0), 0);
-    const usedCpu = servers.reduce((acc, s) => acc + (s.cpu || 0), 0);
-    const usedDisk = servers.reduce((acc, s) => acc + (s.disk || 0), 0);
-    const usedDatabases = servers.reduce((acc, s) => acc + (s.databases || 0), 0);
-    const usedBackups = servers.reduce((acc, s) => acc + (s.backups || 0), 0);
-    const usedAllocations = servers.reduce((acc, s) => acc + (s.allocations || 0), 0);
+    const usedMemory = servers.reduce((acc: number, s: any) => acc + (s.memory || 0), 0);
+    const usedCpu = servers.reduce((acc: number, s: any) => acc + (s.cpu || 0), 0);
+    const usedDisk = servers.reduce((acc: number, s: any) => acc + (s.disk || 0), 0);
+    const usedDatabases = servers.reduce((acc: number, s: any) => acc + (s.databases || 0), 0);
+    const usedBackups = servers.reduce((acc: number, s: any) => acc + (s.backups || 0), 0);
+    const usedAllocations = servers.reduce((acc: number, s: any) => acc + (s.allocations || 0), 0);
 
     if (
       usedMemory + memory > user.memory_limit ||
