@@ -5,14 +5,9 @@ declare global {
   var prisma: PrismaClient | undefined;
 }
 
-// Build-safe Prisma initialization
+// Build-safe Prisma initialization - Prisma v7 uses datasourceUrl
 const prisma = global.prisma || new PrismaClient({
-  // @ts-ignore
-  datasources: {
-    db: {
-      url: process.env.DATABASE_URL || "postgresql://dummy:dummy@localhost:5432/dummy"
-    }
-  }
+  datasourceUrl: process.env.DATABASE_URL || "postgresql://dummy:dummy@localhost:5432/dummy"
 });
 
 if (process.env.NODE_ENV !== "production") global.prisma = prisma;

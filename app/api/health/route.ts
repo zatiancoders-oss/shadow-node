@@ -14,6 +14,6 @@ export async function GET() {
     ptero_url_val: ptero_url ? `${ptero_url.substring(0, 15)}...` : "MISSING",
     turso_token_exists: !!turso_token,
     node_env: process.env.NODE_ENV,
-    ver: "4.3"
+    ver: "4.4"
   });
 }
