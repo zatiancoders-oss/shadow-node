@@ -44,12 +44,12 @@ export default async function DashboardPage() {
 
   // Calculate resource usage
   const used = {
-    cpu: user.servers.reduce((acc, s) => acc + (s as any).cpu, 0),
-    memory: user.servers.reduce((acc, s) => acc + (s as any).memory, 0),
-    disk: user.servers.reduce((acc, s) => acc + (s as any).disk, 0),
-    databases: user.servers.reduce((acc, s) => acc + (s as any).databases, 0),
-    backups: user.servers.reduce((acc, s) => acc + (s as any).backups, 0),
-    allocations: user.servers.reduce((acc, s) => acc + (s as any).allocations, 0),
+    cpu: user.servers.reduce((acc: number, s: any) => acc + (s as any).cpu, 0),
+    memory: user.servers.reduce((acc: number, s: any) => acc + (s as any).memory, 0),
+    disk: user.servers.reduce((acc: number, s: any) => acc + (s as any).disk, 0),
+    databases: user.servers.reduce((acc: number, s: any) => acc + (s as any).databases, 0),
+    backups: user.servers.reduce((acc: number, s: any) => acc + (s as any).backups, 0),
+    allocations: user.servers.reduce((acc: number, s: any) => acc + (s as any).allocations, 0),
   };
 
   const limits = {
