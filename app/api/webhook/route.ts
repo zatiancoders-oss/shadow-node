@@ -6,43 +6,22 @@ import {
   getPterodactylUserByEmail, 
   createPterodactylUser 
 } from "@/lib/pterodactyl";
-import { prisma } from "@/lib/prisma";
+import { db } from "@/lib/firebase";
+import { FieldValue } from "firebase-admin/firestore";
 
 export const dynamic = "force-dynamic";
 
 const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
 
 const PLAN_CONFIGS = {
-  starter: { 
-    memory: 4096,   // 4GB RAM
-    cpu: 200,      // 2 vCPU
-    disk: 40960,   // 40GB NVMe
-    egg_id: 1, 
-    nest_id: 1, 
-    location_id: 1 
-  },
-  premium: { 
-    memory: 8192,   // 8GB RAM
-    cpu: 400,      // 4 vCPU
-    disk: 81920,   // 80GB NVMe
-    egg_id: 1, 
-    nest_id: 1, 
-    location_id: 1 
-  },
-  enterprise: { 
-    memory: 16384,  // 16GB RAM
-    cpu: 800,      // 8 vCPU
-    disk: 163840,  // 160GB NVMe
-    egg_id: 1, 
-    nest_id: 1, 
-    location_id: 1 
-  },
+  starter: { memory: 4096, cpu: 200, disk: 40960, egg_id: 1, nest_id: 1, location_id: 1 },
+  premium: { memory: 8192, cpu: 400, disk: 81920, egg_id: 1, nest_id: 1, location_id: 1 },
+  enterprise: { memory: 16384, cpu: 800, disk: 163840, egg_id: 1, nest_id: 1, location_id: 1 },
 };
 
 export async function POST(req: Request) {
   try {
     if (!process.env.STRIPE_SECRET_KEY) {
-      console.warn("STRIPE_SECRET_KEY is missing.");
       return NextResponse.json({ error: "Missing key" }, { status: 500 });
     }
 
@@ -54,15 +33,12 @@ export async function POST(req: Request) {
     const signature = (await headers()).get("stripe-signature") as string;
 
     let event: Stripe.Event;
-
     try {
       event = stripe.webhooks.constructEvent(body, signature, webhookSecret!);
     } catch (err: any) {
-      console.error(`Webhook signature verification failed: ${err.message}`);
       return NextResponse.json({ error: err.message }, { status: 400 });
     }
 
-    // Handle successful payment
     if (event.type === "checkout.session.completed") {
       const session = event.data.object as Stripe.Checkout.Session;
       const customerEmail = session.customer_details?.email;
@@ -70,14 +46,10 @@ export async function POST(req: Request) {
 
       if (customerEmail && plan && PLAN_CONFIGS[plan]) {
         try {
-          console.log(`Processing payment for ${customerEmail}, plan: ${plan}`);
-
           let pteroUser = await getPterodactylUserByEmail(customerEmail);
-          
           if (!pteroUser) {
             const username = customerEmail.split("@")[0];
             pteroUser = await createPterodactylUser(customerEmail, username);
-            console.log(`Created new Pterodactyl user: ${username}`);
           }
 
           const config = PLAN_CONFIGS[plan];
@@ -87,48 +59,40 @@ export async function POST(req: Request) {
             egg_id: config.egg_id,
             nest_id: config.nest_id,
             location_id: config.location_id,
-            limits: {
-              memory: config.memory,
-              swap: 0,
-              disk: config.disk,
-              io: 500,
+            limits: { memory: config.memory, swap: 0, disk: config.disk, io: 500, cpu: config.cpu },
+            feature_limits: { databases: 1, backups: 1, allocations: 1 },
+          });
+
+          // Find user in Firestore
+          const userSnap = await db.collection("users").where("email", "==", customerEmail).limit(1).get();
+          if (!userSnap.empty) {
+            const userDoc = userSnap.docs[0];
+            const serverRef = db.collection("servers").doc();
+            await serverRef.set({
+              id: serverRef.id,
+              name: server.attributes.name,
+              panelId: server.attributes.id,
+              identifier: server.attributes.identifier,
+              plan,
+              status: "running",
+              userId: userDoc.id,
               cpu: config.cpu,
-            },
-            feature_limits: {
+              memory: config.memory,
+              disk: config.disk,
               databases: 1,
               backups: 1,
               allocations: 1,
-            },
-          });
-
-          console.log(`Server created successfully on Panel: ${server.attributes.identifier}`);
-          
-          const localUser = await prisma.user.findUnique({
-            where: { email: customerEmail }
-          });
-
-          if (localUser) {
-            await prisma.server.create({
-              data: {
-                name: server.attributes.name,
-                panelId: server.attributes.id,
-                identifier: server.attributes.identifier,
-                plan: plan,
-                status: "running",
-                userId: localUser.id,
-              }
+              createdAt: FieldValue.serverTimestamp(),
             });
-            console.log(`Server recorded in local database for user ${localUser.id}`);
           }
         } catch (error) {
-          console.error("Critical error during server creation:", error);
+          console.error("Error during server creation:", error);
         }
       }
     }
 
     return NextResponse.json({ received: true });
   } catch (err: any) {
-    console.error(`Webhook Error: ${err.message}`);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }
