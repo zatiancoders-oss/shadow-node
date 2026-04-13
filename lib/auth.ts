@@ -16,17 +16,33 @@ export const authOptions: AuthOptions = {
           throw new Error("Invalid credentials");
         }
 
-        const snapshot = await db
+        const searchIdent = credentials.email.trim();
+        console.log("DEBUG: Authorize attempt for:", searchIdent);
+
+        // Try searching by email
+        let snapshot = await db
           .collection("users")
-          .where("email", "==", credentials.email.trim().toLowerCase())
+          .where("email", "==", searchIdent.toLowerCase())
           .limit(1)
           .get();
 
+        // If not found by email, try searching by username
         if (snapshot.empty) {
+          console.log("DEBUG: Email not found, trying username:", searchIdent);
+          snapshot = await db
+            .collection("users")
+            .where("username", "==", searchIdent)
+            .limit(1)
+            .get();
+        }
+
+        if (snapshot.empty) {
+          console.log("DEBUG: No user found with credentials:", searchIdent);
           throw new Error("Invalid credentials");
         }
 
         const user = snapshot.docs[0].data();
+        console.log("DEBUG: User found in DB:", user.email, "matched via", searchIdent);
 
         if (!user || !user.password) {
           throw new Error("Invalid credentials");
@@ -35,16 +51,17 @@ export const authOptions: AuthOptions = {
         const isPasswordCorrect = await bcrypt.compare(credentials.password, user.password);
 
         if (!isPasswordCorrect) {
+          console.log("DEBUG: Password mismatch for user:", user.email);
           throw new Error("Invalid credentials");
         }
 
         return {
-          id: user.id,
+          id: user.id || snapshot.docs[0].id,
           email: user.email,
           name: user.name,
           username: user.username,
           pterodactyl_id: user.pterodactyl_id,
-          role: user.role,
+          role: user.role || "USER",
         } as any;
       },
     }),

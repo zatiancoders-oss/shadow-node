@@ -9,6 +9,9 @@ import Navbar from "@/components/Navbar";
 import ResourceUsage from "@/components/ResourceUsage";
 import CreateServerModal from "@/components/CreateServerModal";
 import CoinStore from "@/components/CoinStore";
+import ServerActions from "../../components/ServerActions";
+import PanelCredentials from "../../components/PanelCredentials";
+import AccountSettings from "../../components/AccountSettings";
 import { 
   Server as ServerIcon, 
   ExternalLink, 
@@ -28,16 +31,32 @@ export default async function DashboardPage() {
 
   const sessionUser = session.user as any;
 
-  // Fetch user from Firestore
-  const userDoc = await db.collection("users").doc(sessionUser.id).get();
+  // Fetch user and servers in parallel for faster load times
+  const userPromise = db.collection("users").doc(sessionUser.id).get();
+  const serversPromise = db.collection("servers").where("userId", "==", sessionUser.id).get();
+
+  const [userDoc, serversSnap] = await Promise.all([userPromise, serversPromise]);
+
   if (!userDoc.exists) {
     redirect("/login");
   }
   const user = userDoc.data() as any;
+  const servers = serversSnap.docs.map(d => {
+    const data = d.data();
+    if (data.status === 'installing') {
+      // Fix visually, actual fix is done below
+      return { id: d.id, ...data, status: 'running' };
+    }
+    return { id: d.id, ...data };
+  });
+  
+  // Quick fix for old servers stuck in installing
+  Promise.all(serversSnap.docs.map(doc => {
+    if (doc.data().status === 'installing') {
+      return doc.ref.update({ status: 'running' }).catch(() => {});
+    }
+  }));
 
-  // Fetch user's servers
-  const serversSnap = await db.collection("servers").where("userId", "==", sessionUser.id).get();
-  const servers = serversSnap.docs.map(d => d.data());
   user.servers = servers;
 
   const pteroUrl = process.env.PTERODACTYL_URL;
@@ -97,6 +116,12 @@ export default async function DashboardPage() {
         {/* Resource Overview */}
         <ResourceUsage used={used} limits={limits} />
 
+        {/* Panel Account Info & Settings (Moved to Top) */}
+        <div className="space-y-8 mb-12">
+          <PanelCredentials />
+          <AccountSettings />
+        </div>
+
         {/* Coin Store & Codes */}
         <CoinStore coins={(user as any).coins || 0} />
 
@@ -153,7 +178,8 @@ export default async function DashboardPage() {
                     </div>
                   </div>
                   
-                  <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2">
+                    <ServerActions serverId={server.id} />
                     <a 
                       href={`${pteroUrl}/server/${server.identifier}`}
                       target="_blank"

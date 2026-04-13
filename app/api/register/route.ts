@@ -16,7 +16,19 @@ export async function POST(req: Request) {
     }
 
     email = email.trim().toLowerCase();
-    username = username.trim();
+    username = username.trim().toLowerCase();
+
+    // Username Validation (Pterodactyl Requirements)
+    const usernameRegex = /^[a-zA-Z0-9]+$/;
+    if (!usernameRegex.test(username)) {
+      return NextResponse.json({ error: "Username must be alphanumeric (no spaces or special characters)." }, { status: 400 });
+    }
+
+    // Simplified Password Validation (8 chars, 1 Number)
+    const passwordRegex = /^(?=.*\d).{8,}$/;
+    if (!passwordRegex.test(password)) {
+      return NextResponse.json({ error: "Password must be at least 8 characters long and include a number." }, { status: 400 });
+    }
 
     // Check if user already exists
     const emailCheck = await db.collection("users").where("email", "==", email).limit(1).get();
@@ -34,7 +46,16 @@ export async function POST(req: Request) {
     // Create Pterodactyl user
     let pteroUser;
     try {
-      pteroUser = await createPterodactylUser(email, username);
+      pteroUser = await createPterodactylUser(email, username, password);
+      
+      // DOUBLE SYNC: Force update password right after creation to ensure it takes effect
+      try {
+        await updatePterodactylUser(pteroUser.id, { password });
+        console.log("Pterodactyl password double-synced for:", pteroUser.id);
+      } catch (syncErr: any) {
+        console.warn("Double-sync failed, but user was created:", syncErr.message);
+      }
+
       console.log("Pterodactyl user created:", pteroUser.id);
     } catch (error: any) {
       console.error("Failed to create Pterodactyl user:", error.message);

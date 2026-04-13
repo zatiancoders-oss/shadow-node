@@ -20,10 +20,10 @@ export default function Navbar() {
   }, []);
 
   const navLinks = [
-    { name: "Services", href: "#services" },
-    { name: "Hardware", href: "#hardware" },
-    { name: "Pricing", href: "#pricing" },
-    { name: "FAQ", href: "#faq" },
+    { name: "Services", href: "/#services" },
+    { name: "Hardware", href: "/#hardware" },
+    { name: "Pricing", href: "/#pricing" },
+    { name: "Links", href: "/links" },
   ];
 
   return (

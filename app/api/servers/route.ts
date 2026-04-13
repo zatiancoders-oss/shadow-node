@@ -94,7 +94,7 @@ export async function POST(req: Request) {
       allocations: allocations || 1,
       plan: software || "custom",
       userId,
-      status: "installing",
+      status: "running", // was installing
       createdAt: FieldValue.serverTimestamp(),
     };
     await serverRef.set(serverData);

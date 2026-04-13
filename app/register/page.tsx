@@ -14,11 +14,18 @@ export default function RegisterPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const router = useRouter();
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setError("");
+
+    // Simplified Password Validation (8 chars, 1 Number)
+    const passwordRegex = /^(?=.*\d).{8,}$/;
+    if (!passwordRegex.test(password)) {
+      setError("Password must be at least 8 characters long and include at least one number.");
+      setLoading(false);
+      return;
+    }
 
     try {
       const res = await fetch("/api/register", {
@@ -80,6 +87,7 @@ export default function RegisterPage() {
                     placeholder="ShadowGamer123"
                   />
                 </div>
+                <p className="text-[10px] text-slate-500 mt-1 italic">Username must be alphanumeric (no spaces or symbols).</p>
               </div>
 
               <div>
@@ -110,7 +118,10 @@ export default function RegisterPage() {
                     placeholder="••••••••"
                   />
                 </div>
-                <p className="text-[10px] text-slate-500 mt-2 italic">Psst: Your Pterodactyl account will have the same email/username.</p>
+                <div className="mt-2 space-y-1">
+                  <p className="text-[10px] text-slate-500 italic">Requirements: Min 8 characters and at least one number.</p>
+                  <p className="text-[10px] text-primary italic font-bold">Psst: This will be your Pterodactyl Panel password too.</p>
+                </div>
               </div>
 
               <button

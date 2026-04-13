@@ -217,6 +217,31 @@ export default function CreateServerModal({ available }: CreateServerModalProps)
                 </div>
               </div>
 
+              {/* Quick GB to MB Converter */}
+              <div className="bg-slate-900/30 p-4 rounded-xl border border-slate-800/50 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                <div className="text-xs text-slate-400 font-medium">Quick Calculator: <span className="text-slate-300">GB to MB</span></div>
+                <div className="flex items-center gap-3">
+                  <div className="relative">
+                    <input 
+                      type="number" 
+                      min="0"
+                      onChange={(e) => {
+                        const val = e.target.value ? Number(e.target.value) * 1024 : 0;
+                        const el = document.getElementById('mb-result');
+                        if (el) el.innerText = val + ' MB';
+                      }}
+                      className="w-20 bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-sm text-white focus:outline-none focus:border-primary/50" 
+                      placeholder="e.g. 4" 
+                    />
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-500 font-bold">GB</span>
+                  </div>
+                  <span className="text-slate-500">=</span>
+                  <div className="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 min-w-[80px] text-center">
+                    <span id="mb-result" className="text-primary font-bold text-sm">0 MB</span>
+                  </div>
+                </div>
+              </div>
+
               <button
                 type="submit"
                 disabled={loading}

@@ -13,7 +13,18 @@ export async function GET() {
     }
 
     const serversSnap = await db.collection("servers").orderBy("createdAt", "desc").get();
-    const servers = serversSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+    
+    // Quick auto-fix patch for stuck installing states
+    Promise.all(serversSnap.docs.map(doc => {
+      if (doc.data().status === 'installing') {
+        return doc.ref.update({ status: 'running' }).catch(() => {});
+      }
+    }));
+
+    const servers = serversSnap.docs.map(d => {
+      const data = d.data();
+      return { id: d.id, ...data, status: data.status === 'installing' ? 'running' : data.status };
+    });
 
     return NextResponse.json(servers);
   } catch (error: any) {

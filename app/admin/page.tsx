@@ -17,10 +17,16 @@ export default function AdminDashboard() {
   const [codes, setCodes] = useState<any[]>([]);
   const [payments, setPayments] = useState<any[]>([]);
   const [servers, setServers] = useState<any[]>([]);
+  const [panelUsers, setPanelUsers] = useState<any[]>([]);
+  const [panelServers, setPanelServers] = useState<any[]>([]);
   
   // Edit User State
   const [editingUser, setEditingUser] = useState<string | null>(null);
   const [editForm, setEditForm] = useState<any>({});
+  
+  // Edit Panel Server State
+  const [editingPanelServer, setEditingPanelServer] = useState<number | null>(null);
+  const [panelServerForm, setPanelServerForm] = useState<any>({});
 
   // New Code Form
   const [newCode, setNewCode] = useState("");
@@ -46,17 +52,21 @@ export default function AdminDashboard() {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const [uRes, cRes, pRes, sRes] = await Promise.all([
+      const [uRes, cRes, pRes, sRes, puRes, psRes] = await Promise.all([
         fetch("/api/admin/users"),
         fetch("/api/admin/codes"),
         fetch("/api/admin/payments"),
-        fetch("/api/admin/servers")
+        fetch("/api/admin/servers"),
+        fetch("/api/admin/panel/users"),
+        fetch("/api/admin/panel/servers")
       ]);
       
       if (uRes.ok) setUsers(await uRes.json());
       if (cRes.ok) setCodes(await cRes.json());
       if (pRes.ok) setPayments(await pRes.json());
       if (sRes.ok) setServers(await sRes.json());
+      if (puRes.ok) setPanelUsers(await puRes.json());
+      if (psRes.ok) setPanelServers(await psRes.json());
     } catch (err) {
       console.error("Error fetching admin data", err);
     }
@@ -113,6 +123,46 @@ export default function AdminDashboard() {
       if (res.ok) {
         setUsers(users.map(u => u.id === userId ? { ...u, ...editForm } : u));
         setEditingUser(null);
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const handlePanelServerAction = async (serverId: number, action: string) => {
+    if (action === "delete" && !confirm("Are you sure you want to permanently delete this server?")) return;
+    try {
+      const res = await fetch("/api/admin/panel/servers/action", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ serverId, action })
+      });
+      if (res.ok) {
+        if (action === "delete") {
+          setPanelServers(panelServers.filter(s => s.id !== serverId));
+        } else if (action === "suspend") {
+          setPanelServers(panelServers.map(s => s.id === serverId ? { ...s, suspended: true } : s));
+        } else if (action === "unsuspend") {
+          setPanelServers(panelServers.map(s => s.id === serverId ? { ...s, suspended: false } : s));
+        }
+      } else {
+        alert("Action failed. See console.");
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const savePanelServerEdit = async (serverId: number) => {
+    try {
+      const res = await fetch("/api/admin/panel/servers", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ serverId, ...panelServerForm })
+      });
+      if (res.ok) {
+        setPanelServers(panelServers.map(s => s.id === serverId ? { ...s, limits: { ...s.limits, memory: panelServerForm.memory, cpu: panelServerForm.cpu, disk: panelServerForm.disk, swap: panelServerForm.swap, io: panelServerForm.io }, feature_limits: { ...s.feature_limits, databases: panelServerForm.databases, backups: panelServerForm.backups, allocations: panelServerForm.allocations } } : s));
+        setEditingPanelServer(null);
       }
     } catch (err) {
       console.error(err);
@@ -179,7 +229,7 @@ export default function AdminDashboard() {
 
         {/* Tabs */}
         <div className="flex space-x-2 bg-white/5 p-1 rounded-xl w-full overflow-x-auto border border-white/10 no-scrollbar">
-          {["users", "servers", "payments", "codes"].map(tab => (
+          {["users", "servers", "payments", "codes", "panel-users", "panel-servers"].map(tab => (
             <button
               key={tab}
               onClick={() => setActiveTab(tab)}
@@ -228,25 +278,27 @@ export default function AdminDashboard() {
                     <td className="py-4 text-sm text-gray-400">
                       {editingUser === user.id ? (
                         <div className="flex gap-2">
-                          <input className="w-16 bg-black/50 rounded px-2" placeholder="RAM" type="number" value={editForm.memory_limit} onChange={e => setEditForm({...editForm, memory_limit: e.target.value})} />
-                          <input className="w-16 bg-black/50 rounded px-2" placeholder="CPU" type="number" value={editForm.cpu_limit} onChange={e => setEditForm({...editForm, cpu_limit: e.target.value})} />
-                          <input className="w-16 bg-black/50 rounded px-2" placeholder="Disk" type="number" value={editForm.disk_limit} onChange={e => setEditForm({...editForm, disk_limit: e.target.value})} />
+                          <input className="w-20 bg-black/50 rounded px-2 py-1 outline-none text-white border border-white/10" placeholder="RAM" type="number" value={editForm.memory_limit} onChange={e => setEditForm({...editForm, memory_limit: e.target.value})} />
+                          <input className="w-20 bg-black/50 rounded px-2 py-1 outline-none text-white border border-white/10" placeholder="CPU" type="number" value={editForm.cpu_limit} onChange={e => setEditForm({...editForm, cpu_limit: e.target.value})} />
+                          <input className="w-20 bg-black/50 rounded px-2 py-1 outline-none text-white border border-white/10" placeholder="Disk" type="number" value={editForm.disk_limit} onChange={e => setEditForm({...editForm, disk_limit: e.target.value})} />
                         </div>
                       ) : (
                         `${user.memory_limit}MB / ${user.cpu_limit}% / ${user.disk_limit}MB`
                       )}
                     </td>
-                    <td className="py-4 flex gap-2">
+                    <td className="py-4 text-center align-middle">
                       {editingUser === user.id ? (
-                        <>
-                          <button onClick={() => saveUserEdit(user.id)} className="p-2 bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500 hover:text-white rounded-lg transition-colors"><Save className="w-4 h-4" /></button>
-                          <button onClick={() => setEditingUser(null)} className="p-2 bg-red-500/20 text-red-400 hover:bg-red-500 hover:text-white rounded-lg transition-colors"><X className="w-4 h-4" /></button>
-                        </>
+                        <div className="flex gap-2 items-center justify-center">
+                          <button onClick={() => saveUserEdit(user.id)} className="flex items-center justify-center p-2 bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500 hover:text-white rounded-lg transition-colors"><Save className="w-4 h-4" /></button>
+                          <button onClick={() => setEditingUser(null)} className="flex items-center justify-center p-2 bg-red-500/20 text-red-400 hover:bg-red-500 hover:text-white rounded-lg transition-colors"><X className="w-4 h-4" /></button>
+                        </div>
                       ) : (
-                        <button onClick={() => {
-                          setEditingUser(user.id);
-                          setEditForm({ coins: user.coins, role: user.role || 'USER', memory_limit: user.memory_limit, cpu_limit: user.cpu_limit, disk_limit: user.disk_limit });
-                        }} className="p-2 bg-white/5 hover:bg-white/10 text-gray-400 rounded-lg transition-colors"><Edit className="w-4 h-4" /></button>
+                        <div className="flex gap-2 items-center justify-center">
+                          <button onClick={() => {
+                            setEditingUser(user.id);
+                            setEditForm({ coins: user.coins, role: user.role || 'USER', memory_limit: user.memory_limit, cpu_limit: user.cpu_limit, disk_limit: user.disk_limit });
+                          }} className="flex items-center justify-center p-2 bg-white/5 hover:bg-white/10 text-gray-400 rounded-lg transition-colors"><Edit className="w-4 h-4" /></button>
+                        </div>
                       )}
                     </td>
                   </tr>
@@ -387,6 +439,111 @@ export default function AdminDashboard() {
                 </table>
               </div>
             </div>
+          </div>
+        )}
+
+        {/* --- PANEL USERS TAB --- */}
+        {activeTab === "panel-users" && (
+          <div className="bg-white/5 border border-white/10 rounded-2xl p-6 overflow-x-auto">
+            <table className="w-full text-left">
+              <thead>
+                <tr className="border-b border-white/10 text-gray-400">
+                  <th className="pb-3 font-medium">Panel ID</th>
+                  <th className="pb-3 font-medium">Username / Email</th>
+                  <th className="pb-3 font-medium">Name</th>
+                  <th className="pb-3 font-medium">Type</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/5">
+                {panelUsers.map((pu, i) => (
+                  <tr key={pu.id || i} className="hover:bg-white/[0.02]">
+                    <td className="py-4 font-mono text-emerald-400">{pu.id}</td>
+                    <td className="py-4">
+                      <div className="font-bold text-white">{pu.username}</div>
+                      <div className="text-xs text-gray-500">{pu.email}</div>
+                    </td>
+                    <td className="py-4 text-gray-300">{pu.first_name} {pu.last_name}</td>
+                    <td className="py-4">
+                      <span className={`px-2 py-1 rounded text-xs ${pu.root_admin ? 'bg-purple-500/20 text-purple-400' : 'bg-gray-500/20 text-gray-400'}`}>
+                        {pu.root_admin ? 'ADMIN' : 'USER'}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        {/* --- PANEL SERVERS TAB --- */}
+        {activeTab === "panel-servers" && (
+          <div className="bg-white/5 border border-white/10 rounded-2xl p-6 overflow-x-auto">
+            <table className="w-full text-left">
+              <thead>
+                <tr className="border-b border-white/10 text-gray-400">
+                  <th className="pb-3 font-medium">Server ID (UUID)</th>
+                  <th className="pb-3 font-medium">Name</th>
+                  <th className="pb-3 font-medium">Owner ID</th>
+                  <th className="pb-3 font-medium">Limits (RAM/CPU/Disk/Swap)</th>
+                  <th className="pb-3 font-medium">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/5">
+                {panelServers.map((ps, i) => (
+                  <tr key={ps.id || i} className="hover:bg-white/[0.02]">
+                    <td className="py-4 text-sm font-mono text-emerald-400">
+                      {ps.id} <span className="text-xs text-gray-500">({ps.uuid?.substring(0,8)}...)</span>
+                    </td>
+                    <td className="py-4 font-bold text-white">{ps.name}</td>
+                    <td className="py-4 text-gray-300">{ps.user}</td>
+                    <td className="py-4 text-sm text-gray-400">
+                      {editingPanelServer === ps.id ? (
+                        <div className="flex gap-2">
+                          <input className="w-16 bg-black/50 rounded px-2" placeholder="RAM" type="number" value={panelServerForm.memory} onChange={e => setPanelServerForm({...panelServerForm, memory: Number(e.target.value)})} />
+                          <input className="w-16 bg-black/50 rounded px-2" placeholder="CPU" type="number" value={panelServerForm.cpu} onChange={e => setPanelServerForm({...panelServerForm, cpu: Number(e.target.value)})} />
+                          <input className="w-16 bg-black/50 rounded px-2" placeholder="Disk" type="number" value={panelServerForm.disk} onChange={e => setPanelServerForm({...panelServerForm, disk: Number(e.target.value)})} />
+                          <input className="w-16 bg-black/50 rounded px-2" placeholder="Swap" type="number" value={panelServerForm.swap} onChange={e => setPanelServerForm({...panelServerForm, swap: Number(e.target.value)})} />
+                        </div>
+                      ) : (
+                        `${ps.limits?.memory}MB / ${ps.limits?.cpu}% / ${ps.limits?.disk}MB / ${ps.limits?.swap}MB`
+                      )}
+                    </td>
+                    <td className="py-4 flex gap-2">
+                      {editingPanelServer === ps.id ? (
+                        <>
+                          <button onClick={() => savePanelServerEdit(ps.id)} className="p-2 bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500 hover:text-white rounded-lg transition-colors"><Save className="w-4 h-4" /></button>
+                          <button onClick={() => setEditingPanelServer(null)} className="p-2 bg-red-500/20 text-red-400 hover:bg-red-500 hover:text-white rounded-lg transition-colors"><X className="w-4 h-4" /></button>
+                        </>
+                      ) : (
+                        <div className="flex gap-2 items-center flex-wrap">
+                          <button onClick={() => {
+                             setEditingPanelServer(ps.id);
+                             setPanelServerForm({ 
+                               memory: ps.limits?.memory || 0,
+                               cpu: ps.limits?.cpu || 0,
+                               disk: ps.limits?.disk || 0,
+                               swap: ps.limits?.swap || 0,
+                               io: ps.limits?.io || 500,
+                               databases: ps.feature_limits?.databases || 0,
+                               backups: ps.feature_limits?.backups || 0,
+                               allocations: ps.feature_limits?.allocations || 0
+                             });
+                          }} className="p-2 bg-white/5 hover:bg-white/10 text-gray-400 rounded-lg transition-colors" title="Edit Server Config"><Edit className="w-4 h-4" /></button>
+                          
+                          {ps.suspended ? (
+                            <button onClick={() => handlePanelServerAction(ps.id, "unsuspend")} className="p-2 bg-emerald-500/10 hover:bg-emerald-500 text-emerald-400 hover:text-white rounded-lg transition-colors text-xs font-bold" title="Unsuspend Server">UNSUSPEND</button>
+                          ) : (
+                            <button onClick={() => handlePanelServerAction(ps.id, "suspend")} className="p-2 bg-amber-500/10 hover:bg-amber-500 text-amber-400 hover:text-white rounded-lg transition-colors text-xs font-bold" title="Suspend Server">SUSPEND</button>
+                          )}
+                          
+                          <button onClick={() => handlePanelServerAction(ps.id, "delete")} className="p-2 bg-red-500/10 hover:bg-red-500 text-red-400 hover:text-white rounded-lg transition-colors" title="Delete Server"><X className="w-4 h-4" /></button>
+                        </div>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         )}
 
