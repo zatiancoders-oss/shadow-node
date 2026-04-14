@@ -21,10 +21,13 @@ export default function Navbar() {
 
   const navLinks = [
     { name: "Services", href: "/#services" },
-    { name: "Hardware", href: "/#hardware" },
+    { name: "Features", href: "/#features" },
     { name: "Pricing", href: "/#pricing" },
+    { name: "Locations", href: "/#locations" },
+    { name: "FAQ", href: "/#faq" },
     { name: "Links", href: "/links" },
   ];
+
 
   return (
     <nav

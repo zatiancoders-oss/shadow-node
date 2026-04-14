@@ -15,10 +15,17 @@ export const dynamic = "force-dynamic";
 const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
 
 const PLAN_CONFIGS = {
-  starter: { memory: 4096, cpu: 200, disk: 40960, egg_id: 1, nest_id: 1, location_id: 1 },
-  premium: { memory: 8192, cpu: 400, disk: 81920, egg_id: 1, nest_id: 1, location_id: 1 },
-  enterprise: { memory: 16384, cpu: 800, disk: 163840, egg_id: 1, nest_id: 1, location_id: 1 },
+  starter: { memory: 4096, cpu: 200, disk: 40960, egg_id: 3, nest_id: 1, location_id: 1 },
+  premium: { memory: 8192, cpu: 400, disk: 81920, egg_id: 3, nest_id: 1, location_id: 1 },
+  enterprise: { memory: 16384, cpu: 800, disk: 163840, egg_id: 3, nest_id: 1, location_id: 1 },
+  dirt: { memory: 2048, cpu: 100, disk: 20480, egg_id: 3, nest_id: 1, location_id: 1 },
+  stone: { memory: 4096, cpu: 200, disk: 40960, egg_id: 3, nest_id: 1, location_id: 1 },
+  iron: { memory: 6144, cpu: 300, disk: 61440, egg_id: 3, nest_id: 1, location_id: 1 },
+  gold: { memory: 8192, cpu: 400, disk: 81920, egg_id: 3, nest_id: 1, location_id: 1 },
+  diamond: { memory: 12288, cpu: 600, disk: 122880, egg_id: 3, nest_id: 1, location_id: 1 },
+  netherite: { memory: 16384, cpu: 800, disk: 163840, egg_id: 3, nest_id: 1, location_id: 1 },
 };
+
 
 export async function POST(req: Request) {
   try {

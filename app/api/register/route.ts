@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { db } from "@/lib/firebase";
-import { createPterodactylUser } from "@/lib/pterodactyl";
+import { createPterodactylUser, updatePterodactylUser } from "@/lib/pterodactyl";
+
 import { FieldValue } from "firebase-admin/firestore";
 
 export const dynamic = "force-dynamic";

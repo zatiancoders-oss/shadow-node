@@ -24,13 +24,44 @@ export default function CreateServerModal({ available }: CreateServerModalProps)
   const [formData, setFormData] = useState({
     name: "",
     software: "paper",
+    plan: "custom",
     cpu: 100,
-    memory: 4096,
-    disk: 20480,
+    memory: 2048,
+    disk: 10240,
     databases: 0,
     backups: 0,
     allocations: 1,
   });
+
+  const plans: Record<string, any> = {
+    dirt: { cpu: 100, memory: 2048, disk: 20480, name: "Dirt" },
+    stone: { cpu: 200, memory: 4096, disk: 40960, name: "Stone" },
+    iron: { cpu: 300, memory: 6144, disk: 61440, name: "Iron" },
+    gold: { cpu: 400, memory: 8192, disk: 81920, name: "Gold" },
+    diamond: { cpu: 600, memory: 12288, disk: 122880, name: "Diamond" },
+    netherite: { cpu: 800, memory: 16384, disk: 163840, name: "Netherite" },
+    starter: { cpu: 200, memory: 4096, disk: 40960, name: "Starter" },
+    premium: { cpu: 400, memory: 8192, disk: 81920, name: "Premium" },
+    enterprise: { cpu: 800, memory: 16384, disk: 163840, name: "Enterprise" },
+    custom: { name: "Custom" }
+  };
+
+  const handlePlanChange = (planId: string) => {
+    if (planId === "custom") {
+      setFormData({ ...formData, plan: "custom" });
+      return;
+    }
+    const specs = plans[planId];
+    setFormData({
+      ...formData,
+      plan: planId,
+      cpu: specs.cpu,
+      memory: specs.memory,
+      disk: specs.disk,
+      databases: planId === 'enterprise' ? 3 : 1,
+      backups: planId === 'enterprise' ? 3 : 1,
+    });
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -39,10 +70,7 @@ export default function CreateServerModal({ available }: CreateServerModalProps)
     // Client-side validation
     if (formData.cpu > available.cpu || 
         formData.memory > available.memory || 
-        formData.disk > available.disk ||
-        formData.databases > available.databases ||
-        formData.backups > available.backups ||
-        formData.allocations > available.allocations) {
+        formData.disk > available.disk) {
       setError("Insufficient resources. You cannot exceed your assigned limits.");
       return;
     }
@@ -64,7 +92,7 @@ export default function CreateServerModal({ available }: CreateServerModalProps)
       setIsOpen(false);
       router.refresh();
       // Reset form
-      setFormData({ name: "", software: "paper", cpu: 100, memory: 4096, disk: 20480, databases: 0, backups: 0, allocations: 1 });
+      setFormData({ name: "", software: "paper", plan: "custom", cpu: 100, memory: 2048, disk: 10240, databases: 0, backups: 0, allocations: 1 });
     } catch (err: any) {
       setError(err.message);
     } finally {
@@ -108,20 +136,46 @@ export default function CreateServerModal({ available }: CreateServerModalProps)
             )}
 
             <form onSubmit={handleSubmit} className="space-y-6">
-              <div>
-                <label className="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">Server Name</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="My Gaming Server"
-                  className="w-full bg-slate-900/50 border border-slate-800 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-primary/50 transition-all"
-                  value={formData.name}
-                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                />
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                  <label className="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">Server Name</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="My Gaming Server"
+                    className="w-full bg-slate-900/50 border border-slate-800 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-primary/50 transition-all"
+                    value={formData.name}
+                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">Select Plan</label>
+                  <select
+                    className="w-full bg-slate-900/50 border border-slate-800 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-primary/50 transition-all appearance-none"
+                    value={formData.plan}
+                    onChange={(e) => handlePlanChange(e.target.value)}
+                  >
+                    <optgroup label="Budget Series">
+                      <option value="dirt">Dirt Plan</option>
+                      <option value="stone">Stone Plan</option>
+                      <option value="iron">Iron Plan</option>
+                      <option value="gold">Gold Plan</option>
+                      <option value="diamond">Diamond Plan</option>
+                      <option value="netherite">Netherite Plan</option>
+                    </optgroup>
+                    <optgroup label="Premium Series">
+                      <option value="starter">Starter Plan</option>
+                      <option value="premium">Premium Plan</option>
+                      <option value="enterprise">Enterprise Plan</option>
+                    </optgroup>
+                    <option value="custom">Custom (Free Choice)</option>
+                  </select>
+                </div>
               </div>
 
               <div>
                 <label className="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">Server Software</label>
+
                 <select
                   className="w-full bg-slate-900/50 border border-slate-800 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-primary/50 transition-all appearance-none"
                   value={formData.software}

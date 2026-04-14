@@ -4,19 +4,17 @@ import Stripe from "stripe";
 export const dynamic = "force-dynamic";
 
 const PLANS = {
-  starter: {
-    name: "Starter Plan",
-    price: 499, // in cents
-  },
-  premium: {
-    name: "Premium Plan",
-    price: 1299,
-  },
-  enterprise: {
-    name: "Enterprise Plan",
-    price: 2499,
-  },
+  starter: { name: "Starter Plan", price: 499 },
+  premium: { name: "Premium Plan", price: 1299 },
+  enterprise: { name: "Enterprise Plan", price: 2499 },
+  dirt: { name: "Dirt Plan", price: 50 },
+  stone: { name: "Stone Plan", price: 100 },
+  iron: { name: "Iron Plan", price: 150 },
+  gold: { name: "Gold Plan", price: 200 },
+  diamond: { name: "Diamond Plan", price: 300 },
+  netherite: { name: "Netherite Plan", price: 400 },
 };
+
 
 export async function POST(req: Request) {
   try {
