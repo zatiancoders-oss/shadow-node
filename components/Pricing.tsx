@@ -1,56 +1,13 @@
 "use client";
+// Updated: Removed Premium Series plans as per user request.
 
 import { motion } from "framer-motion";
 import { Check, Zap, Server, Shield, MapPin, Star } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 
-const premiumPlans = [
-  {
-    name: "Starter",
-    price: "4.99",
-    description: "Perfect for small communities.",
-    features: [
-      "4GB DDR4 RAM",
-      "2 vCPU Cores",
-      "40GB NVMe SSD",
-      "DDoS Protection",
-      "Instant Setup",
-    ],
-    highlight: false,
-    icon: Zap,
-  },
-  {
-    name: "Premium",
-    price: "12.99",
-    description: "Most popular for growing servers.",
-    features: [
-      "8GB DDR4 RAM",
-      "4 vCPU Cores",
-      "80GB NVMe SSD",
-      "Priority Support",
-      "Daily Backups",
-      "Custom Subdomain",
-    ],
-    highlight: true,
-    icon: Server,
-  },
-  {
-    name: "Enterprise",
-    price: "24.99",
-    description: "Unlimited power for large networks.",
-    features: [
-      "16GB DDR4 RAM",
-      "8 vCPU Cores",
-      "160GB NVMe SSD",
-      "Dedicated Manager",
-      "Multi-region",
-      "White-label",
-    ],
-    highlight: false,
-    icon: Shield,
-  },
-];
+
+
 
 const budgetPlans = [
   {
@@ -139,7 +96,7 @@ export default function Pricing() {
             Deploy Your <span className="text-primary text-glow">Vision</span>
           </motion.h2>
           <p className="text-slate-400 mb-10 max-w-xl mx-auto">
-            Choose between our high-performance Premium Series or our cost-effective Budget Series.
+            Choose from our cost-effective Budget Series for the best value.
           </p>
 
           <div className="flex items-center justify-center gap-4 mb-20">
@@ -159,23 +116,7 @@ export default function Pricing() {
           </div>
         </div>
 
-        {/* Premium Section */}
-        <div className="mb-32">
-          <div className="flex items-center gap-4 mb-10">
-             <div className="h-px flex-1 bg-gradient-to-r from-transparent to-slate-800" />
-             <h3 className="text-xl font-orbitron font-bold text-white uppercase tracking-[0.2em] px-4 flex items-center gap-2">
-               <Star className="w-5 h-5 text-primary" />
-               Premium <span className="text-primary">Series</span>
-             </h3>
-             <div className="h-px flex-1 bg-gradient-to-l from-transparent to-slate-800" />
-          </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {premiumPlans.map((plan, index) => (
-              <PlanCard key={plan.name} plan={plan} index={index} category="premium" />
-            ))}
-          </div>
-        </div>
 
         {/* Budget Section */}
         <div>
@@ -268,7 +209,7 @@ function PlanCard({ plan, index, category }: { plan: any, index: number, categor
         )}
         onClick={() => {
           if (category === "budget") {
-            window.open("https://discord.gg/shadownode", "_blank");
+            window.open("https://discord.gg/txnZpcmSJC", "_blank");
           } else {
             window.location.href = `/checkout?plan=${plan.name.toLowerCase()}`;
           }

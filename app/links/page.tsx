@@ -111,7 +111,7 @@ export default function LinksPage() {
           className="mt-20 text-center"
         >
           <p className="text-slate-500 text-sm">
-            Need help? Contact our support team on <a href="#" className="text-primary hover:underline">Discord</a>.
+            Need help? Contact our support team on <a href="https://discord.gg/txnZpcmSJC" target="_blank" className="text-primary hover:underline">Discord</a>.
           </p>
         </motion.div>
       </div>

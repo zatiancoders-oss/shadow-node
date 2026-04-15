@@ -14,12 +14,10 @@ function CheckoutContent() {
   const [transactionId, setTransactionId] = useState("");
 
   const plans = {
-    starter: { price: "₹399", ram: "4GB", cpu: "2 Cores", storage: "40GB NVMe" },
-    premium: { price: "₹999", ram: "8GB", cpu: "4 Cores", storage: "80GB NVMe" },
-    enterprise: { price: "₹1,999", ram: "16GB", cpu: "8 Cores", storage: "160GB NVMe" },
+    // Premium plans removed. Budget plans are handled via Discord.
   };
   
-  const planDetails = plans[planName as keyof typeof plans] || plans.starter;
+  const planDetails = (plans as any)[planName] || { price: "N/A", ram: "N/A", cpu: "N/A", storage: "N/A" };
 
   const handleActivate = async () => {
     if (!transactionId) {

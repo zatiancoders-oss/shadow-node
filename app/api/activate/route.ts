@@ -21,9 +21,7 @@ export async function POST(req: Request) {
     }
 
     const plans: Record<string, any> = {
-      starter: { cpu_limit: 200, memory_limit: 4096, disk_limit: 40960, databases_limit: 3, backups_limit: 3, allocations_limit: 1 },
-      premium: { cpu_limit: 400, memory_limit: 8192, disk_limit: 81920, databases_limit: 5, backups_limit: 5, allocations_limit: 3 },
-      enterprise: { cpu_limit: 800, memory_limit: 16384, disk_limit: 163840, databases_limit: 10, backups_limit: 10, allocations_limit: 5 },
+      // Budget plans can be added here if needed for automated activation
     };
 
     const selectedPlan = plans[plan];

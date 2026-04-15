@@ -40,9 +40,6 @@ export default function CreateServerModal({ available }: CreateServerModalProps)
     gold: { cpu: 400, memory: 8192, disk: 81920, name: "Gold" },
     diamond: { cpu: 600, memory: 12288, disk: 122880, name: "Diamond" },
     netherite: { cpu: 800, memory: 16384, disk: 163840, name: "Netherite" },
-    starter: { cpu: 200, memory: 4096, disk: 40960, name: "Starter" },
-    premium: { cpu: 400, memory: 8192, disk: 81920, name: "Premium" },
-    enterprise: { cpu: 800, memory: 16384, disk: 163840, name: "Enterprise" },
     custom: { name: "Custom" }
   };
 
@@ -163,11 +160,7 @@ export default function CreateServerModal({ available }: CreateServerModalProps)
                       <option value="diamond">Diamond Plan</option>
                       <option value="netherite">Netherite Plan</option>
                     </optgroup>
-                    <optgroup label="Premium Series">
-                      <option value="starter">Starter Plan</option>
-                      <option value="premium">Premium Plan</option>
-                      <option value="enterprise">Enterprise Plan</option>
-                    </optgroup>
+
                     <option value="custom">Custom (Free Choice)</option>
                   </select>
                 </div>
