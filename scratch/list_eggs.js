@@ -1,5 +1,5 @@
 const PTERO_URL = "https://panel.shadownode.fun";
-const PTERO_KEY = "ptla_tZzIZWHXgJLnPrYx4SUNGL7T9XFBd9czwVZKLDyyt4y";
+const PTERO_KEY = "ptla_HZ6F7rxAtFLC4ZHNxH4XvhBAPjjECjSY492rVgYJPLp";
 
 async function listNests() {
   try {

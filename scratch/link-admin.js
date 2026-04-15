@@ -2,8 +2,8 @@ const { PrismaClient } = require("@prisma/client");
 const { PrismaBetterSqlite3 } = require("@prisma/adapter-better-sqlite3");
 
 // Using native fetch in Node 22
-const PTERO_URL = "https://panel.yourdomain.com"; 
-const PTERO_API_KEY = "ptla_UZHdOPPjnd7XRl08OacTY01t6SqYHvyCARTevGkwEZb";
+const PTERO_URL = "https://panel.shadownode.fun"; 
+const PTERO_API_KEY = "ptla_HZ6F7rxAtFLC4ZHNxH4XvhBAPjjECjSY492rVgYJPLp";
 
 const url = "file:./dev.db";
 const adapter = new PrismaBetterSqlite3({ url });
