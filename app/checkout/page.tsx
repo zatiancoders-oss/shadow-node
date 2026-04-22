@@ -51,26 +51,54 @@ function CheckoutContent() {
 
   if (step === "success") {
     return (
-      <div className="min-h-[70vh] flex items-center justify-center px-6">
+      <div className="min-h-[70vh] flex items-center justify-center px-6 py-12">
         <motion.div 
           initial={{ opacity: 0, scale: 0.9 }}
           animate={{ opacity: 1, scale: 1 }}
-          className="glass p-12 rounded-[40px] border border-primary/30 max-w-lg w-full text-center"
+          className="glass p-1 rounded-[40px] border border-primary/30 max-w-xl w-full"
         >
-          <div className="w-20 h-20 bg-primary/20 rounded-full flex items-center justify-center mx-auto mb-8">
-            <CheckCircle2 className="w-10 h-10 text-primary" />
+          <div className="bg-slate-900/80 rounded-[39px] p-8 md:p-12">
+            <div className="w-20 h-20 bg-primary/20 rounded-full flex items-center justify-center mx-auto mb-8">
+              <CheckCircle2 className="w-10 h-10 text-primary" />
+            </div>
+            
+            <h2 className="text-3xl font-orbitron font-black mb-2 text-white">PAYMENT RECEIVED</h2>
+            <p className="text-slate-400 mb-8">Your account has been credited successfully.</p>
+            
+            <div className="bg-white/5 border border-white/10 rounded-3xl p-6 text-left mb-10 font-mono">
+              <div className="flex justify-between border-b border-white/5 pb-4 mb-4">
+                <span className="text-slate-500 uppercase text-xs">Receipt No</span>
+                <span className="text-white text-sm">#SN-{Math.floor(Math.random() * 1000000)}</span>
+              </div>
+              <div className="flex justify-between border-b border-white/5 pb-4 mb-4">
+                <span className="text-slate-500 uppercase text-xs">Plan</span>
+                <span className="text-white text-sm uppercase">{planName} Hosting</span>
+              </div>
+              <div className="flex justify-between border-b border-white/5 pb-4 mb-4">
+                <span className="text-slate-500 uppercase text-xs">UTR ID</span>
+                <span className="text-primary text-sm">{transactionId}</span>
+              </div>
+              <div className="flex justify-between pt-2">
+                <span className="text-slate-500 uppercase text-xs">Status</span>
+                <span className="bg-green-500/20 text-green-400 px-2 py-0.5 rounded text-[10px] font-bold">VERIFIED</span>
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-4">
+              <button 
+                onClick={() => window.print()}
+                className="w-full py-4 bg-slate-800 hover:bg-slate-700 text-white font-bold rounded-2xl border border-slate-700 font-orbitron text-sm uppercase tracking-widest"
+              >
+                Download Receipt
+              </button>
+              <button 
+                onClick={() => window.location.href = "/dashboard"}
+                className="w-full py-4 bg-primary text-slate-900 font-bold rounded-2xl border-glow font-orbitron text-sm uppercase tracking-widest"
+              >
+                Go to Dashboard
+              </button>
+            </div>
           </div>
-          <h2 className="text-4xl font-orbitron font-black mb-4">PLAN ACTIVE</h2>
-          <p className="text-slate-400 mb-10">
-            Your resources have been successfully allocated to your account.
-            You can now create your server.
-          </p>
-          <button 
-            onClick={() => window.location.href = "/dashboard"}
-            className="w-full py-4 bg-primary text-slate-900 font-bold rounded-2xl border-glow"
-          >
-            Go to Dashboard
-          </button>
         </motion.div>
       </div>
     );

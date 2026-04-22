@@ -23,8 +23,8 @@ export default function Navbar() {
     { name: "Services", href: "/#services" },
     { name: "Features", href: "/#features" },
     { name: "Pricing", href: "/#pricing" },
-    { name: "Locations", href: "/#locations" },
-    { name: "FAQ", href: "/#faq" },
+    { name: "VMS", href: "https://vps.shadownode.fun" },
+    { name: "Receipt", href: "/checkout" },
     { name: "Links", href: "/links" },
   ];
 
@@ -38,11 +38,11 @@ export default function Navbar() {
     >
       <div className="max-w-7xl mx-auto flex items-center justify-between">
         {/* Logo */}
-        <Link href="/" className="flex items-center gap-2 group">
-          <div className="w-10 h-10 bg-primary/20 rounded-lg flex items-center justify-center border border-primary/30 group-hover:border-primary transition-colors">
-            <Server className="text-primary w-6 h-6" />
+        <Link href="/" className="flex items-center gap-3 group">
+          <div className="w-12 h-12 relative flex items-center justify-center">
+            <img src="/logo.png" alt="ShadowNode Logo" className="w-full h-full object-contain filter drop-shadow-[0_0_8px_rgba(16,185,129,0.5)] group-hover:scale-110 transition-transform duration-300" />
           </div>
-          <span className="text-xl font-orbitron font-bold tracking-wider text-white">
+          <span className="text-2xl font-orbitron font-bold tracking-tighter text-white">
             SHADOW<span className="text-primary">NODE</span>
           </span>
         </Link>

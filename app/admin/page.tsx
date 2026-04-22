@@ -229,16 +229,45 @@ export default function AdminDashboard() {
 
         {/* Tabs */}
         <div className="flex space-x-2 bg-white/5 p-1 rounded-xl w-full overflow-x-auto border border-white/10 no-scrollbar">
-          {["users", "servers", "payments", "codes", "panel-users", "panel-servers"].map(tab => (
+          {["users", "servers", "payments", "codes", "panel-users", "panel-servers", "site-control"].map(tab => (
             <button
               key={tab}
               onClick={() => setActiveTab(tab)}
               className={`px-6 py-3 rounded-lg flex items-center space-x-2 transition-all whitespace-nowrap ${activeTab === tab ? "bg-emerald-500/20 text-emerald-400" : "text-gray-400 hover:text-white"}`}
             >
-              <span className="capitalize font-medium">{tab}</span>
+              <span className="capitalize font-medium">{tab.replace("-", " ")}</span>
             </button>
           ))}
         </div>
+
+        {/* --- SITE CONTROL TAB --- */}
+        {activeTab === "site-control" && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div className="bg-white/5 border border-white/10 rounded-2xl p-6">
+              <h2 className="text-xl font-bold mb-6 flex items-center gap-2">
+                <AlertTriangle className="text-amber-500" /> Maintenance Mode
+              </h2>
+              <div className="flex items-center justify-between p-4 bg-black/20 rounded-xl border border-white/5">
+                <div>
+                  <p className="font-bold">System Status</p>
+                  <p className="text-sm text-gray-400">Enable to block all public access</p>
+                </div>
+                <button className="px-6 py-2 bg-red-500/20 text-red-500 rounded-lg font-bold border border-red-500/30 hover:bg-red-500 hover:text-white transition-all">DISABLE</button>
+              </div>
+            </div>
+
+            <div className="bg-white/5 border border-white/10 rounded-2xl p-6">
+              <h2 className="text-xl font-bold mb-6 flex items-center gap-2">
+                <Plus className="text-emerald-500" /> Site-wide Alert
+              </h2>
+              <textarea 
+                placeholder="Post a notification to all users..."
+                className="w-full h-24 bg-black/30 border border-white/10 rounded-xl p-4 text-sm outline-none focus:border-emerald-500 transition-colors mb-4"
+              />
+              <button className="w-full py-3 bg-emerald-500 text-white font-bold rounded-xl shadow-lg shadow-emerald-500/20">POST NOTIFICATION</button>
+            </div>
+          </div>
+        )}
 
         {/* --- USERS TAB --- */}
         {activeTab === "users" && (

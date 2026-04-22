@@ -18,6 +18,9 @@ export const metadata: Metadata = {
   title: "ShadowNode | High-Performance Game & VPS Hosting",
   description: "Experience ultra-low latency game servers and high-speed VPS hosting with instant deployment and 24/7 support.",
   keywords: ["game hosting", "minecraft hosting", "vps hosting", "discord bot hosting", "instant deployment"],
+  icons: {
+    icon: "/logo.png",
+  },
 };
 
 export default function RootLayout({

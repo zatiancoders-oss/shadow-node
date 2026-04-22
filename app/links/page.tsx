@@ -31,7 +31,7 @@ const links = [
     borderColor: "border-yellow-500/30",
   },
   {
-    title: "VPS Panel",
+    title: "VMS",
     url: "https://vps.shadownode.fun",
     description: "Dedicated VPS management and cloud control.",
     icon: <Server className="w-8 h-8 text-green-500" />,
@@ -111,7 +111,7 @@ export default function LinksPage() {
           className="mt-20 text-center"
         >
           <p className="text-slate-500 text-sm">
-            Need help? Contact our support team on <a href="https://discord.gg/txnZpcmSJC" target="_blank" className="text-primary hover:underline">Discord</a>.
+            Need help? Contact our support team on <a href="https://discord.gg/RBUdtykyN" target="_blank" className="text-primary hover:underline">Discord</a>.
           </p>
         </motion.div>
       </div>

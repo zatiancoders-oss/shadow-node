@@ -1,10 +1,15 @@
 import { AuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
+import DiscordProvider from "next-auth/providers/discord";
 import bcrypt from "bcryptjs";
 import { db } from "@/lib/firebase";
 
 export const authOptions: AuthOptions = {
   providers: [
+    DiscordProvider({
+      clientId: process.env.DISCORD_CLIENT_ID || "",
+      clientSecret: process.env.DISCORD_CLIENT_SECRET || "",
+    }),
     CredentialsProvider({
       name: "credentials",
       credentials: {
@@ -17,18 +22,14 @@ export const authOptions: AuthOptions = {
         }
 
         const searchIdent = credentials.email.trim();
-        console.log("DEBUG: Authorize attempt for:", searchIdent);
-
-        // Try searching by email
+        
         let snapshot = await db
           .collection("users")
           .where("email", "==", searchIdent.toLowerCase())
           .limit(1)
           .get();
 
-        // If not found by email, try searching by username
         if (snapshot.empty) {
-          console.log("DEBUG: Email not found, trying username:", searchIdent);
           snapshot = await db
             .collection("users")
             .where("username", "==", searchIdent)
@@ -37,12 +38,10 @@ export const authOptions: AuthOptions = {
         }
 
         if (snapshot.empty) {
-          console.log("DEBUG: No user found with credentials:", searchIdent);
           throw new Error("Invalid credentials");
         }
 
         const user = snapshot.docs[0].data();
-        console.log("DEBUG: User found in DB:", user.email, "matched via", searchIdent);
 
         if (!user || !user.password) {
           throw new Error("Invalid credentials");
@@ -51,7 +50,6 @@ export const authOptions: AuthOptions = {
         const isPasswordCorrect = await bcrypt.compare(credentials.password, user.password);
 
         if (!isPasswordCorrect) {
-          console.log("DEBUG: Password mismatch for user:", user.email);
           throw new Error("Invalid credentials");
         }
 
@@ -67,7 +65,39 @@ export const authOptions: AuthOptions = {
     }),
   ],
   callbacks: {
-    async jwt({ token, user }: any) {
+    async signIn({ user, account, profile }: any) {
+      if (account.provider === "discord") {
+        const email = user.email.toLowerCase();
+        const usersRef = db.collection("users");
+        const snapshot = await usersRef.where("email", "==", email).limit(1).get();
+
+        if (snapshot.empty) {
+          // Auto-registration for Discord users
+          const newUser = {
+            id: user.id,
+            email: email,
+            name: user.name || profile.username,
+            username: profile.username || user.name || email.split("@")[0],
+            role: "USER",
+            coins: 0,
+            memory_limit: 2048,
+            cpu_limit: 100,
+            disk_limit: 10240,
+            createdAt: new Date(),
+          };
+          await usersRef.doc(user.id).set(newUser);
+        } else {
+          // Update existing user with discord info if needed
+          const existingUser = snapshot.docs[0].data();
+          user.id = existingUser.id || snapshot.docs[0].id;
+          user.role = existingUser.role || "USER";
+          user.username = existingUser.username;
+          user.pterodactyl_id = existingUser.pterodactyl_id;
+        }
+      }
+      return true;
+    },
+    async jwt({ token, user, account }: any) {
       if (user) {
         token.id = user.id;
         token.username = user.username;
