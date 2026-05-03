@@ -11,17 +11,25 @@ if (typeof window === "undefined") {
 
   if (projectId && clientEmail && privateKey) {
     try {
-      // Robust cleaning of the private key
-      // 1. Handle literal \n strings
+      // Super aggressive cleaning
+      // 1. Remove literal \n and actual newlines
       // 2. Remove any surrounding quotes
-      // 3. Ensure actual newlines are preserved
+      // 3. Re-insert proper newlines
       privateKey = privateKey
-        .replace(/\\n/g, "\n")
-        .trim();
-        
-      if (privateKey.startsWith('"') && privateKey.endsWith('"')) {
-        privateKey = privateKey.substring(1, privateKey.length - 1);
+        .trim()
+        .replace(/^"|"$/g, '') // Remove surrounding quotes
+        .replace(/\\n/g, '\n'); // Handle literal \n
+      
+      // Ensure it starts and ends correctly
+      if (!privateKey.includes("-----BEGIN PRIVATE KEY-----")) {
+        privateKey = `-----BEGIN PRIVATE KEY-----\n${privateKey}`;
       }
+      if (!privateKey.includes("-----END PRIVATE KEY-----")) {
+        privateKey = `${privateKey}\n-----END PRIVATE KEY-----`;
+      }
+
+      console.log("Firebase Key length:", privateKey.length);
+      console.log("Firebase Key starts with:", privateKey.substring(0, 30));
 
       app = getApps().length === 0 
         ? initializeApp({
