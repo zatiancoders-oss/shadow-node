@@ -46,7 +46,7 @@ export default function Home() {
           </p>
           <div className="flex flex-wrap justify-center gap-4">
             <a 
-              href="https://discord.gg/RBUdtykyN" 
+              href="https://discord.gg/txnZpcmSJC" 
               target="_blank" 
               className="px-8 py-4 bg-[#5865F2] hover:bg-[#4752C4] text-white rounded-xl font-bold flex items-center gap-3 transition-all transform hover:scale-105"
             >
@@ -87,7 +87,7 @@ export default function Home() {
               <div>
                 <h4 className="text-white font-bold mb-4">Support</h4>
                 <ul className="text-slate-500 text-sm space-y-2">
-                  <li className="hover:text-primary cursor-pointer"><a href="https://discord.gg/RBUdtykyN" target="_blank">Discord</a></li>
+                  <li className="hover:text-primary cursor-pointer"><a href="https://discord.gg/txnZpcmSJC" target="_blank">Discord</a></li>
                   <li className="hover:text-primary cursor-pointer">Knowledge Base</li>
                   <li className="hover:text-primary cursor-pointer">Billing</li>
                 </ul>

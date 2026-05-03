@@ -2,7 +2,7 @@ import { AuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import DiscordProvider from "next-auth/providers/discord";
 import bcrypt from "bcryptjs";
-import { db } from "@/lib/firebase";
+import { prisma } from "@/lib/prisma";
 
 export const authOptions: AuthOptions = {
   providers: [
@@ -23,25 +23,14 @@ export const authOptions: AuthOptions = {
 
         const searchIdent = credentials.email.trim();
         
-        let snapshot = await db
-          .collection("users")
-          .where("email", "==", searchIdent.toLowerCase())
-          .limit(1)
-          .get();
-
-        if (snapshot.empty) {
-          snapshot = await db
-            .collection("users")
-            .where("username", "==", searchIdent)
-            .limit(1)
-            .get();
-        }
-
-        if (snapshot.empty) {
-          throw new Error("Invalid credentials");
-        }
-
-        const user = snapshot.docs[0].data();
+        let user = await prisma.user.findFirst({
+          where: {
+            OR: [
+              { email: searchIdent.toLowerCase() },
+              { username: searchIdent }
+            ]
+          }
+        });
 
         if (!user || !user.password) {
           throw new Error("Invalid credentials");
@@ -54,12 +43,12 @@ export const authOptions: AuthOptions = {
         }
 
         return {
-          id: user.id || snapshot.docs[0].id,
+          id: user.id,
           email: user.email,
           name: user.name,
           username: user.username,
           pterodactyl_id: user.pterodactyl_id,
-          role: user.role || "USER",
+          role: user.role,
         } as any;
       },
     }),
@@ -68,36 +57,37 @@ export const authOptions: AuthOptions = {
     async signIn({ user, account, profile }: any) {
       if (account.provider === "discord") {
         const email = user.email.toLowerCase();
-        const usersRef = db.collection("users");
-        const snapshot = await usersRef.where("email", "==", email).limit(1).get();
+        
+        const existingUser = await prisma.user.findUnique({
+          where: { email }
+        });
 
-        if (snapshot.empty) {
+        if (!existingUser) {
           // Auto-registration for Discord users
-          const newUser = {
-            id: user.id,
-            email: email,
-            name: user.name || profile.username,
-            username: profile.username || user.name || email.split("@")[0],
-            role: "USER",
-            coins: 0,
-            memory_limit: 2048,
-            cpu_limit: 100,
-            disk_limit: 10240,
-            createdAt: new Date(),
-          };
-          await usersRef.doc(user.id).set(newUser);
+          await prisma.user.create({
+            data: {
+              email: email,
+              password: await bcrypt.hash(Math.random().toString(36), 10), // Dummy password
+              name: user.name || profile.username,
+              username: profile.username || user.name || email.split("@")[0],
+              role: "USER",
+              coins: 0,
+              memory_limit: 2048,
+              cpu_limit: 100,
+              disk_limit: 10240,
+            }
+          });
         } else {
           // Update existing user with discord info if needed
-          const existingUser = snapshot.docs[0].data();
-          user.id = existingUser.id || snapshot.docs[0].id;
-          user.role = existingUser.role || "USER";
+          user.id = existingUser.id;
+          user.role = existingUser.role;
           user.username = existingUser.username;
           user.pterodactyl_id = existingUser.pterodactyl_id;
         }
       }
       return true;
     },
-    async jwt({ token, user, account }: any) {
+    async jwt({ token, user }: any) {
       if (user) {
         token.id = user.id;
         token.username = user.username;

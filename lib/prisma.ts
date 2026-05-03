@@ -1,3 +1,13 @@
-import { db } from "./firebase";
-export { db };
-export const prisma = db as any; // Alias for backward compatibility during migration
+import { PrismaClient } from "@prisma/client";
+
+const globalForPrisma = global as unknown as { prisma: PrismaClient };
+
+export const prisma =
+  globalForPrisma.prisma ||
+  new PrismaClient({
+    log: ["error"],
+  });
+
+if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = prisma;
+
+export const db = prisma; // Export as db for easier migration from Firebase

@@ -21,8 +21,8 @@ export default function Navbar() {
 
   const navLinks = [
     { name: "Services", href: "/#services" },
-    { name: "Features", href: "/#features" },
-    { name: "Features", href: "/#features" },
+    { name: "Budget Plans", href: "/budget-plans" },
+    { name: "Premium Plans", href: "/performance-plans" },
     { name: "VMS", href: "https://vps.shadownode.fun" },
     { name: "Links", href: "/links" },
   ];
