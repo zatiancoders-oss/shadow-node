@@ -37,7 +37,7 @@ export default function Hero() {
           
           <div className="flex flex-wrap gap-4">
             <Link
-              href="#pricing"
+              href="/register"
               className="group flex items-center gap-2 px-8 py-4 bg-primary hover:bg-primary-dark text-slate-900 font-bold rounded-xl transition-all border-glow"
             >
               Get Started Now

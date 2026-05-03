@@ -28,7 +28,7 @@ export default function Home() {
 
       <div className="relative">
         <VideoBackground src={BG_VIDEO_URL} overlayOpacity={0.85} />
-        <Pricing />
+        {/* <Pricing /> */}
         <Team />
       </div>
 
