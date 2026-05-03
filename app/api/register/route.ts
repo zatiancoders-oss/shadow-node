@@ -1,14 +1,12 @@
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
-import { db } from "@/lib/firebase";
+import { prisma } from "@/lib/prisma";
 import { createPterodactylUser, updatePterodactylUser } from "@/lib/pterodactyl";
-
-import { FieldValue } from "firebase-admin/firestore";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req: Request) {
-  console.log("DEBUG: Registration attempt started - FIREBASE v1");
+  console.log("DEBUG: Registration attempt started - SUPABASE/PRISMA");
   try {
     let { email, username, password, name } = await req.json();
 
@@ -31,13 +29,17 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Password must be at least 8 characters long and include a number." }, { status: 400 });
     }
 
-    // Check if user already exists
-    const emailCheck = await db.collection("users").where("email", "==", email).limit(1).get();
-    if (!emailCheck.empty) {
-      return NextResponse.json({ error: "User already exists with this email or username" }, { status: 400 });
-    }
-    const usernameCheck = await db.collection("users").where("username", "==", username).limit(1).get();
-    if (!usernameCheck.empty) {
+    // Check if user already exists in Supabase
+    const existingUser = await prisma.user.findFirst({
+      where: {
+        OR: [
+          { email: email },
+          { username: username }
+        ]
+      }
+    });
+
+    if (existingUser) {
       return NextResponse.json({ error: "User already exists with this email or username" }, { status: 400 });
     }
 
@@ -63,28 +65,26 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: `Failed to create account on panel: ${error.message}` }, { status: 500 });
     }
 
-    // Create user in Firestore
-    const userRef = db.collection("users").doc();
-    const userData = {
-      id: userRef.id,
-      email,
-      username,
-      password: hashedPassword,
-      name: name || username,
-      pterodactyl_id: pteroUser.id,
-      cpu_limit: 100,
-      memory_limit: 4096,
-      disk_limit: 20480,
-      databases_limit: 1,
-      backups_limit: 1,
-      allocations_limit: 1,
-      coins: 0,
-      role: "USER",
-      createdAt: FieldValue.serverTimestamp(),
-    };
-    await userRef.set(userData);
+    // Create user in Supabase (Prisma)
+    const newUser = await prisma.user.create({
+      data: {
+        email,
+        username,
+        password: hashedPassword,
+        name: name || username,
+        pterodactyl_id: pteroUser.id,
+        cpu_limit: 100,
+        memory_limit: 4096,
+        disk_limit: 20480,
+        databases_limit: 1,
+        backups_limit: 1,
+        allocations_limit: 1,
+        coins: 0,
+        role: "USER",
+      }
+    });
 
-    const { password: _, ...userWithoutPassword } = userData;
+    const { password: _, ...userWithoutPassword } = newUser;
     return NextResponse.json(userWithoutPassword, { status: 201 });
 
   } catch (error: any) {

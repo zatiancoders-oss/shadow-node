@@ -1,7 +1,7 @@
 import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 import { authOptions } from "@/lib/auth";
-import { db } from "@/lib/firebase";
+import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
 
@@ -31,53 +31,45 @@ export default async function DashboardPage() {
 
   const sessionUser = session.user as any;
 
-  // Fetch user and servers in parallel for faster load times
-  const userPromise = db.collection("users").doc(sessionUser.id).get();
-  const serversPromise = db.collection("servers").where("userId", "==", sessionUser.id).get();
+  // Fetch user and servers using Prisma
+  const user = await prisma.user.findUnique({
+    where: { id: sessionUser.id },
+    include: {
+      servers: true
+    }
+  });
 
-  const [userDoc, serversSnap] = await Promise.all([userPromise, serversPromise]);
-
-  if (!userDoc.exists) {
+  if (!user) {
     redirect("/login");
   }
-  const user = userDoc.data() as any;
-  const servers = serversSnap.docs.map(d => {
-    const data = d.data();
-    if (data.status === 'installing') {
-      // Fix visually, actual fix is done below
-      return { id: d.id, ...data, status: 'running' };
-    }
-    return { id: d.id, ...data };
-  });
-  
-  // Quick fix for old servers stuck in installing
-  Promise.all(serversSnap.docs.map(doc => {
-    if (doc.data().status === 'installing') {
-      return doc.ref.update({ status: 'running' }).catch(() => {});
-    }
-  }));
 
-  user.servers = servers;
+  // Quick fix for old servers stuck in installing
+  const servers = user.servers.map(server => {
+    if (server.status === 'installing') {
+      return { ...server, status: 'running' };
+    }
+    return server;
+  });
 
   const pteroUrl = process.env.PTERODACTYL_URL;
 
   // Calculate resource usage
   const used = {
-    cpu: user.servers.reduce((acc: number, s: any) => acc + (s as any).cpu, 0),
-    memory: user.servers.reduce((acc: number, s: any) => acc + (s as any).memory, 0),
-    disk: user.servers.reduce((acc: number, s: any) => acc + (s as any).disk, 0),
-    databases: user.servers.reduce((acc: number, s: any) => acc + (s as any).databases, 0),
-    backups: user.servers.reduce((acc: number, s: any) => acc + (s as any).backups, 0),
-    allocations: user.servers.reduce((acc: number, s: any) => acc + (s as any).allocations, 0),
+    cpu: servers.reduce((acc: number, s: any) => acc + (s as any).cpu, 0),
+    memory: servers.reduce((acc: number, s: any) => acc + (s as any).memory, 0),
+    disk: servers.reduce((acc: number, s: any) => acc + (s as any).disk, 0),
+    databases: servers.reduce((acc: number, s: any) => acc + (s as any).databases, 0),
+    backups: servers.reduce((acc: number, s: any) => acc + (s as any).backups, 0),
+    allocations: servers.reduce((acc: number, s: any) => acc + (s as any).allocations, 0),
   };
 
   const limits = {
-    cpu: (user as any).cpu_limit,
-    memory: (user as any).memory_limit,
-    disk: (user as any).disk_limit,
-    databases: (user as any).databases_limit,
-    backups: (user as any).backups_limit,
-    allocations: (user as any).allocations_limit,
+    cpu: user.cpu_limit,
+    memory: user.memory_limit,
+    disk: user.disk_limit,
+    databases: user.databases_limit,
+    backups: user.backups_limit,
+    allocations: user.allocations_limit,
   };
 
   const available = {
@@ -104,7 +96,7 @@ export default async function DashboardPage() {
           
           <div className="flex items-center gap-4">
             <Link 
-              href="/#pricing" 
+              href="/budget-plans" 
               className="hidden md:flex items-center gap-2 px-6 py-3 bg-slate-800 hover:bg-slate-700 text-white font-bold rounded-xl transition-all"
             >
               Plans
@@ -123,18 +115,18 @@ export default async function DashboardPage() {
         </div>
 
         {/* Coin Store & Codes */}
-        <CoinStore coins={(user as any).coins || 0} />
+        <CoinStore coins={user.coins || 0} />
 
         <div className="mb-8 flex items-center justify-between">
           <h2 className="text-2xl font-orbitron font-black text-white uppercase tracking-tight">
             Your <span className="text-primary">Servers</span>
           </h2>
           <div className="text-xs text-slate-500 font-bold uppercase tracking-widest">
-            Total Instances: {user.servers.length}
+            Total Instances: {servers.length}
           </div>
         </div>
 
-        {user.servers.length === 0 ? (
+        {servers.length === 0 ? (
           <div className="glass p-12 rounded-3xl border border-dashed border-slate-700 text-center">
             <div className="w-16 h-16 bg-slate-800 rounded-2xl flex items-center justify-center mx-auto mb-6">
               <ServerIcon className="text-slate-500 w-8 h-8" />
@@ -145,7 +137,7 @@ export default async function DashboardPage() {
             </p>
             <div className="flex items-center justify-center gap-4">
               <Link 
-                href="/#pricing" 
+                href="/budget-plans" 
                 className="inline-flex items-center gap-2 px-8 py-4 bg-slate-800 hover:bg-slate-700 text-white font-bold rounded-xl transition-all border border-slate-700"
               >
                 Browse Plans
@@ -154,7 +146,7 @@ export default async function DashboardPage() {
           </div>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            {user.servers.map((server: any) => (
+            {servers.map((server: any) => (
               <div 
                 key={server.id} 
                 className="glass group p-8 rounded-3xl border border-slate-800 hover:border-primary/50 transition-all duration-300 relative overflow-hidden"

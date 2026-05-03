@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
-import { db } from "@/lib/firebase";
+import { prisma } from "@/lib/prisma";
 import { updatePterodactylUser } from "@/lib/pterodactyl";
 import bcrypt from "bcryptjs";
 
@@ -17,11 +17,13 @@ export async function POST(req: Request) {
     const { email, password } = await req.json();
     const userId = (session.user as any).id;
 
-    const userDoc = await db.collection("users").doc(userId).get();
-    if (!userDoc.exists) {
+    const user = await prisma.user.findUnique({
+      where: { id: userId }
+    });
+
+    if (!user) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
-    const user = userDoc.data();
 
     const updates: any = {};
     const pteroUpdates: any = {};
@@ -29,9 +31,11 @@ export async function POST(req: Request) {
     // Handle Email Change
     if (email && email !== user?.email) {
       const emailLower = email.trim().toLowerCase();
-      // Check if email already taken in Firestore
-      const emailCheck = await db.collection("users").where("email", "==", emailLower).get();
-      if (!emailCheck.empty) {
+      // Check if email already taken in Supabase
+      const emailCheck = await prisma.user.findUnique({
+        where: { email: emailLower }
+      });
+      if (emailCheck) {
         return NextResponse.json({ error: "Email already taken" }, { status: 400 });
       }
       updates.email = emailLower;
@@ -61,8 +65,11 @@ export async function POST(req: Request) {
        }
     }
 
-    // 2. Update Firestore
-    await db.collection("users").doc(userId).update(updates);
+    // 2. Update Supabase
+    await prisma.user.update({
+      where: { id: userId },
+      data: updates
+    });
 
     return NextResponse.json({ success: true, message: "Account settings updated successfully!" });
   } catch (error: any) {

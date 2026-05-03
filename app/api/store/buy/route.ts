@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
-import { db } from "@/lib/firebase";
-import { FieldValue } from "firebase-admin/firestore";
+import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
 
@@ -34,11 +33,13 @@ export async function POST(req: Request) {
 
     const totalPrice = PRICES[resource] * amount;
 
-    const userDoc = await db.collection("users").doc(userId).get();
-    if (!userDoc.exists) {
+    const user = await prisma.user.findUnique({
+      where: { id: userId }
+    });
+
+    if (!user) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
-    const user = userDoc.data() as any;
 
     if (user.coins < totalPrice) {
       return NextResponse.json({ error: "Coins kam hain, aur codes use karo" }, { status: 400 });
@@ -55,9 +56,12 @@ export async function POST(req: Request) {
 
     const target = resourceMap[resource];
 
-    await userDoc.ref.update({
-      coins: FieldValue.increment(-totalPrice),
-      [target.field]: FieldValue.increment(target.increment),
+    await prisma.user.update({
+      where: { id: userId },
+      data: {
+        coins: { decrement: totalPrice },
+        [target.field]: { increment: target.increment },
+      }
     });
 
     return NextResponse.json({ success: true, message: `Successfully purchased ${amount} unit(s) of ${resource}!` });

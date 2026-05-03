@@ -6,8 +6,7 @@ import {
   getPterodactylUserByEmail, 
   createPterodactylUser 
 } from "@/lib/pterodactyl";
-import { db } from "@/lib/firebase";
-import { FieldValue } from "firebase-admin/firestore";
+import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
 
 export const dynamic = "force-dynamic";
@@ -54,7 +53,7 @@ export async function POST(req: Request) {
 
       if (customerEmail && plan && PLAN_CONFIGS[plan]) {
         try {
-          // Generate a random secure password for both Pterodactyl and Firebase
+          // Generate a random secure password for both Pterodactyl and Supabase
           const randomPass = Math.random().toString(36).slice(-10);
 
           let pteroUser = await getPterodactylUserByEmail(customerEmail);
@@ -74,55 +73,50 @@ export async function POST(req: Request) {
             feature_limits: { databases: 1, backups: 1, allocations: 1 },
           });
 
-          // Find user in Firestore
-          const userSnap = await db.collection("users").where("email", "==", customerEmail).limit(1).get();
-          let userDocId;
+          // Find user in Supabase
+          let user = await prisma.user.findUnique({
+            where: { email: customerEmail }
+          });
           
-          if (!userSnap.empty) {
-            userDocId = userSnap.docs[0].id;
-          } else {
+          if (!user) {
             // Register the user since they don't exist
-            const userRef = db.collection("users").doc();
-            userDocId = userRef.id;
-            
-            // Generate a random secure password since they purchased without an account
             const hashedPassword = await bcrypt.hash(randomPass, 10);
             
-            await userRef.set({
-              id: userDocId,
-              email: customerEmail,
-              username: customerEmail.split("@")[0],
-              password: hashedPassword,
-              name: customerEmail.split("@")[0],
-              pterodactyl_id: pteroUser.id,
-              cpu_limit: 200,
-              memory_limit: 8192,
-              disk_limit: 40960,
-              databases_limit: 1,
-              backups_limit: 1,
-              allocations_limit: 1,
-              coins: 0,
-              role: "USER",
-              createdAt: FieldValue.serverTimestamp(),
+            user = await prisma.user.create({
+              data: {
+                email: customerEmail,
+                username: customerEmail.split("@")[0],
+                password: hashedPassword,
+                name: customerEmail.split("@")[0],
+                pterodactyl_id: pteroUser.id,
+                cpu_limit: 200,
+                memory_limit: 8192,
+                disk_limit: 40960,
+                databases_limit: 1,
+                backups_limit: 1,
+                allocations_limit: 1,
+                coins: 0,
+                role: "USER",
+              }
             });
           }
 
-          const serverRef = db.collection("servers").doc();
-          await serverRef.set({
-            id: serverRef.id,
-            name: server.attributes.name,
-            panelId: server.attributes.id,
-            identifier: server.attributes.identifier,
-            plan,
-            status: "running",
-            userId: userDocId,
-            cpu: config.cpu,
-            memory: config.memory,
-            disk: config.disk,
-            databases: 1,
-            backups: 1,
-            allocations: 1,
-            createdAt: FieldValue.serverTimestamp(),
+          // Save server to Supabase
+          await prisma.server.create({
+            data: {
+              name: server.attributes.name,
+              panelId: server.attributes.id,
+              identifier: server.attributes.identifier,
+              plan,
+              status: "running",
+              userId: user.id,
+              cpu: config.cpu,
+              memory: config.memory,
+              disk: config.disk,
+              databases: 1,
+              backups: 1,
+              allocations: 1,
+            }
           });
         } catch (error) {
           console.error("Error during server creation:", error);
@@ -132,6 +126,7 @@ export async function POST(req: Request) {
 
     return NextResponse.json({ received: true });
   } catch (err: any) {
+    console.error("Webhook Error:", err);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }

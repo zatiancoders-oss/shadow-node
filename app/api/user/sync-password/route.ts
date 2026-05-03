@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
-import { db } from "@/lib/firebase";
+import { prisma } from "@/lib/prisma";
 import { updatePterodactylUser } from "@/lib/pterodactyl";
 
 export const dynamic = "force-dynamic";
@@ -18,12 +18,15 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Password must be at least 8 characters" }, { status: 400 });
     }
 
-    const userDoc = await db.collection("users").doc((session.user as any).id).get();
-    if (!userDoc.exists) {
+    const user = await prisma.user.findUnique({
+      where: { id: (session.user as any).id }
+    });
+
+    if (!user) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
-    const user = userDoc.data();
-    if (!user?.pterodactyl_id) {
+    
+    if (!user.pterodactyl_id) {
       return NextResponse.json({ error: "No panel account linked" }, { status: 404 });
     }
 

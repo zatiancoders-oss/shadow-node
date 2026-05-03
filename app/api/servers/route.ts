@@ -1,9 +1,8 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
-import { db } from "@/lib/firebase";
+import { prisma } from "@/lib/prisma";
 import { createPterodactylServer } from "@/lib/pterodactyl";
-import { FieldValue } from "firebase-admin/firestore";
 
 export const dynamic = "force-dynamic";
 
@@ -32,20 +31,22 @@ export async function POST(req: Request) {
 
     const selectedSoftware = softwareInfo[software] || softwareInfo.paper;
 
-    // Get user from Firestore
-    const userDoc = await db.collection("users").doc(userId).get();
-    if (!userDoc.exists) {
+    // Get user from Supabase
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      include: { servers: true }
+    });
+
+    if (!user) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
-    const user = userDoc.data() as any;
 
     if (!user.pterodactyl_id) {
       return NextResponse.json({ error: "Pterodactyl account not linked. Please contact support." }, { status: 400 });
     }
 
-    // Get user's servers to calculate resource usage
-    const serversSnap = await db.collection("servers").where("userId", "==", userId).get();
-    const servers = serversSnap.docs.map(d => d.data());
+    // Calculate resource usage from user's servers
+    const servers = user.servers;
 
     const usedMemory = servers.reduce((acc: number, s: any) => acc + (s.memory || 0), 0);
     const usedCpu = servers.reduce((acc: number, s: any) => acc + (s.cpu || 0), 0);
@@ -79,27 +80,25 @@ export async function POST(req: Request) {
       feature_limits: { databases: databases || 0, backups: backups || 0, allocations: allocations || 1 },
     } as any);
 
-    // Save to Firestore
-    const serverRef = db.collection("servers").doc();
-    const serverData = {
-      id: serverRef.id,
-      name,
-      panelId: pteroServer.attributes.id,
-      identifier: pteroServer.attributes.identifier,
-      cpu,
-      memory,
-      disk,
-      databases: databases || 0,
-      backups: backups || 0,
-      allocations: allocations || 1,
-      plan: software || "custom",
-      userId,
-      status: "running", // was installing
-      createdAt: FieldValue.serverTimestamp(),
-    };
-    await serverRef.set(serverData);
+    // Save to Supabase (Prisma)
+    const newServer = await prisma.server.create({
+      data: {
+        name,
+        panelId: pteroServer.attributes.id,
+        identifier: pteroServer.attributes.identifier,
+        cpu,
+        memory,
+        disk,
+        databases: databases || 0,
+        backups: backups || 0,
+        allocations: allocations || 1,
+        plan: software || "custom",
+        userId,
+        status: "running",
+      }
+    });
 
-    return NextResponse.json(serverData);
+    return NextResponse.json(newServer);
   } catch (error: any) {
     console.error("Server Creation Error:", error);
     return NextResponse.json({ error: error.message || "Failed to create server" }, { status: 500 });

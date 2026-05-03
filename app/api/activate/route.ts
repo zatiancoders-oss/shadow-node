@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
-import { db } from "@/lib/firebase";
-import { FieldValue } from "firebase-admin/firestore";
+import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
 
@@ -30,31 +29,39 @@ export async function POST(req: Request) {
     }
 
     // Check if transaction ID already used
-    const txCheck = await db.collection("payments").where("transactionId", "==", transactionId).limit(1).get();
-    if (!txCheck.empty) {
+    const txCheck = await prisma.payment.findUnique({
+      where: { transactionId }
+    });
+    
+    if (txCheck) {
       return NextResponse.json({ error: "This Transaction ID has already been used" }, { status: 400 });
     }
 
     // Get user
-    const userSnap = await db.collection("users").where("email", "==", session.user.email).limit(1).get();
-    if (userSnap.empty) {
+    const user = await prisma.user.findUnique({
+      where: { email: session.user.email }
+    });
+    
+    if (!user) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
-    const userDoc = userSnap.docs[0];
 
-    // Create payment record
-    await db.collection("payments").add({
-      transactionId,
-      amount,
-      plan,
-      status: "pending",
-      userId: userDoc.id,
-      userEmail: session.user.email,
-      createdAt: FieldValue.serverTimestamp(),
-    });
-
-    // Update user limits
-    await userDoc.ref.update(selectedPlan);
+    // Create payment record and update user limits in a transaction
+    await prisma.$transaction([
+      prisma.payment.create({
+        data: {
+          transactionId,
+          amount: parseFloat(amount) || 0,
+          plan,
+          status: "pending",
+          userId: user.id,
+        }
+      }),
+      prisma.user.update({
+        where: { id: user.id },
+        data: selectedPlan
+      })
+    ]);
 
     return NextResponse.json({ success: true, message: `Plan ${plan} activated successfully! Transaction ID recorded.` });
 

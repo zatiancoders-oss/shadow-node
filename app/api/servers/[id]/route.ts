@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
-import { db } from "@/lib/firebase";
+import { prisma } from "@/lib/prisma";
 import { deletePterodactylServer } from "@/lib/pterodactyl";
 
 export const dynamic = "force-dynamic";
@@ -20,21 +20,21 @@ export async function DELETE(
     const resolvedParams = await params;
     const serverId = resolvedParams.id;
 
-    const serverDoc = await db.collection("servers").doc(serverId).get();
+    const server = await prisma.server.findUnique({
+      where: { id: serverId }
+    });
     
-    if (!serverDoc.exists) {
+    if (!server) {
       return NextResponse.json({ error: "Server not found" }, { status: 404 });
     }
 
-    const server = serverDoc.data();
-
     // Verify ownership
-    if (server?.userId !== userId) {
+    if (server.userId !== userId) {
       return NextResponse.json({ error: "Unauthorized access to server" }, { status: 403 });
     }
 
-    // Attempt to delete from Pterodactyl Panel if panelId exists
-    if (server?.panelId) {
+    // Attempt to delete from Pterodactyl Panel
+    if (server.panelId) {
       try {
         await deletePterodactylServer(server.panelId);
       } catch (err: any) {
@@ -42,8 +42,10 @@ export async function DELETE(
       }
     }
 
-    // Delete from Firestore
-    await db.collection("servers").doc(serverId).delete();
+    // Delete from Supabase
+    await prisma.server.delete({
+      where: { id: serverId }
+    });
 
     return NextResponse.json({ success: true });
   } catch (error: any) {

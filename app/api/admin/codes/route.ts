@@ -1,20 +1,20 @@
 import { NextResponse } from "next/server";
-import { getServerSession } from "next-auth/next";
+import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
-import { db } from "@/lib/firebase";
+import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
+  const session = await getServerSession(authOptions);
+  if (!session || (session.user as any).role !== "ADMIN") {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   try {
-    const session = await getServerSession(authOptions);
-    if (!session || (session.user as any).role !== "ADMIN") {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
-    const snapshot = await db.collection("codes").get();
-    const codes = snapshot.docs.map(doc => doc.data());
-
+    const codes = await prisma.code.findMany({
+      orderBy: { createdAt: "desc" },
+    });
     return NextResponse.json(codes);
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 });
@@ -22,26 +22,25 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
+  const session = await getServerSession(authOptions);
+  if (!session || (session.user as any).role !== "ADMIN") {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   try {
-    const session = await getServerSession(authOptions);
-    if (!session || (session.user as any).role !== "ADMIN") {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
-    const { code, coins, uses } = await req.json();
-    
-    if (!code || coins === undefined || uses === undefined) {
-      return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
-    }
-
-    const docRef = db.collection("codes").doc(code);
-    await docRef.set({
-      code,
-      coins: parseInt(coins),
-      uses: parseInt(uses),
+    const data = await req.json();
+    const newCode = await prisma.code.create({
+      data: {
+        code: data.code,
+        coins: parseInt(data.coins) || 0,
+        cpu: parseInt(data.cpu) || 0,
+        memory: parseInt(data.memory) || 0,
+        disk: parseInt(data.disk) || 0,
+        maxUses: parseInt(data.maxUses) || 1,
+        expiresAt: data.expiresAt ? new Date(data.expiresAt) : null,
+      },
     });
-
-    return NextResponse.json({ success: true, code, coins, uses });
+    return NextResponse.json(newCode);
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
