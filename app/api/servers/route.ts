@@ -72,7 +72,7 @@ export async function POST(req: Request) {
       user_id: user.pterodactyl_id,
       egg_id: selectedSoftware.eggId,
       nest_id: selectedSoftware.nestId,
-      location_id: 1,
+      location_id: 2,
       docker_image: selectedSoftware.image,
       startup: selectedSoftware.startup,
       environment: selectedSoftware.env,

@@ -69,7 +69,7 @@ async function main() {
       user_id: pteroId,
       egg_id: 3, // Paper
       nest_id: 1,
-      location_id: 1,
+      location_id: 2,
       limits: { memory, swap: 0, disk, io: 500, cpu },
       feature_limits: { databases: 1, backups, allocations },
     } as any);
