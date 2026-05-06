@@ -14,15 +14,15 @@ export const dynamic = "force-dynamic";
 const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
 
 const PLAN_CONFIGS = {
-  starter: { memory: 4096, cpu: 200, disk: 40960, egg_id: 3, nest_id: 1, location_id: 2 },
-  premium: { memory: 8192, cpu: 400, disk: 81920, egg_id: 3, nest_id: 1, location_id: 2 },
-  enterprise: { memory: 16384, cpu: 800, disk: 163840, egg_id: 3, nest_id: 1, location_id: 2 },
-  dirt: { memory: 2048, cpu: 100, disk: 20480, egg_id: 3, nest_id: 1, location_id: 2 },
-  stone: { memory: 4096, cpu: 200, disk: 40960, egg_id: 3, nest_id: 1, location_id: 2 },
-  iron: { memory: 6144, cpu: 300, disk: 61440, egg_id: 3, nest_id: 1, location_id: 2 },
-  gold: { memory: 8192, cpu: 400, disk: 81920, egg_id: 3, nest_id: 1, location_id: 2 },
-  diamond: { memory: 12288, cpu: 600, disk: 122880, egg_id: 3, nest_id: 1, location_id: 2 },
-  netherite: { memory: 16384, cpu: 800, disk: 163840, egg_id: 3, nest_id: 1, location_id: 2 },
+  starter:    { memory: 4096,  cpu: 200, disk: 40960,  egg_id: 2, nest_id: 1, location_id: 2 },
+  premium:    { memory: 8192,  cpu: 400, disk: 81920,  egg_id: 2, nest_id: 1, location_id: 2 },
+  enterprise: { memory: 16384, cpu: 800, disk: 163840, egg_id: 2, nest_id: 1, location_id: 2 },
+  dirt:       { memory: 2048,  cpu: 100, disk: 20480,  egg_id: 2, nest_id: 1, location_id: 2 },
+  stone:      { memory: 4096,  cpu: 200, disk: 40960,  egg_id: 2, nest_id: 1, location_id: 2 },
+  iron:       { memory: 6144,  cpu: 300, disk: 61440,  egg_id: 2, nest_id: 1, location_id: 2 },
+  gold:       { memory: 8192,  cpu: 400, disk: 81920,  egg_id: 2, nest_id: 1, location_id: 2 },
+  diamond:    { memory: 12288, cpu: 600, disk: 122880, egg_id: 2, nest_id: 1, location_id: 2 },
+  netherite:  { memory: 16384, cpu: 800, disk: 163840, egg_id: 2, nest_id: 1, location_id: 2 },
 };
 
 
@@ -71,6 +71,7 @@ export async function POST(req: Request) {
             location_id: config.location_id,
             limits: { memory: config.memory, swap: 0, disk: config.disk, io: 500, cpu: config.cpu },
             feature_limits: { databases: 1, backups: 1, allocations: 1 },
+            environment: { SERVER_JARFILE: "server.jar", MINECRAFT_VERSION: "latest", BUILD_NUMBER: "latest" },
           });
 
           // Find user in Supabase

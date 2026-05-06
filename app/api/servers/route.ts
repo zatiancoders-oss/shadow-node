@@ -21,12 +21,16 @@ export async function POST(req: Request) {
     }
 
     const softwareInfo: Record<string, any> = {
-      paper: { nestId: 1, eggId: 3, image: "ghcr.io/pterodactyl/yolks:java_17", startup: "java -Xms128M -Xmx{{SERVER_MEMORY}}M -XX:+UseG1GC -jar {{SERVER_JARFILE}}", env: { SERVER_JARFILE: "server.jar", MINECRAFT_VERSION: "latest", BUILD_NUMBER: "latest" } },
-      spigot: { nestId: 1, eggId: 3, image: "ghcr.io/pterodactyl/yolks:java_17", startup: "java -Xms128M -Xmx{{SERVER_MEMORY}}M -jar {{SERVER_JARFILE}}", env: { SERVER_JARFILE: "server.jar", MINECRAFT_VERSION: "latest", BUILD_NUMBER: "latest" } },
-      vanilla: { nestId: 1, eggId: 4, image: "ghcr.io/pterodactyl/yolks:java_17", startup: "java -Xms128M -Xmx{{SERVER_MEMORY}}M -jar {{SERVER_JARFILE}}", env: { SERVER_JARFILE: "server.jar", MINECRAFT_VERSION: "latest" } },
-      forge: { nestId: 1, eggId: 2, image: "ghcr.io/pterodactyl/yolks:java_17", startup: "java -Xms128M -Xmx{{SERVER_MEMORY}}M -jar {{SERVER_JARFILE}}", env: { FORGE_VERSION: "1.20.1", SERVER_JARFILE: "server.jar" } },
-      bungeecord: { nestId: 1, eggId: 1, image: "ghcr.io/pterodactyl/yolks:java_17", startup: "java -Xms128M -Xmx{{SERVER_MEMORY}}M -jar {{SERVER_JARFILE}}", env: { BEY_VERSION: "latest", SERVER_JARFILE: "bungeecord.jar" } },
-      purpur: { nestId: 1, eggId: 3, image: "ghcr.io/pterodactyl/yolks:java_17", startup: "java -Xms128M -Xmx{{SERVER_MEMORY}}M -jar {{SERVER_JARFILE}}", env: { SERVER_JARFILE: "server.jar", MINECRAFT_VERSION: "latest", BUILD_NUMBER: "latest" } },
+      // Paper egg (ID: 2) - requires SERVER_JARFILE, MINECRAFT_VERSION, BUILD_NUMBER
+      paper:      { nestId: 1, eggId: 2, env: { SERVER_JARFILE: "server.jar", MINECRAFT_VERSION: "latest", BUILD_NUMBER: "latest" } },
+      spigot:     { nestId: 1, eggId: 2, env: { SERVER_JARFILE: "server.jar", MINECRAFT_VERSION: "latest", BUILD_NUMBER: "latest" } },
+      purpur:     { nestId: 1, eggId: 2, env: { SERVER_JARFILE: "server.jar", MINECRAFT_VERSION: "latest", BUILD_NUMBER: "latest" } },
+      // Vanilla egg (ID: 3) - requires SERVER_JARFILE, VANILLA_VERSION
+      vanilla:    { nestId: 1, eggId: 3, env: { SERVER_JARFILE: "server.jar", VANILLA_VERSION: "latest" } },
+      // Forge egg (ID: 1) - requires SERVER_JARFILE, MC_VERSION, BUILD_TYPE
+      forge:      { nestId: 1, eggId: 1, env: { SERVER_JARFILE: "server.jar", MC_VERSION: "latest", BUILD_TYPE: "recommended", FORGE_VERSION: "" } },
+      // Bungeecord egg (ID: 4) - requires SERVER_JARFILE, BUNGEE_VERSION
+      bungeecord: { nestId: 1, eggId: 4, env: { SERVER_JARFILE: "bungeecord.jar", BUNGEE_VERSION: "latest" } },
     };
 
     const selectedSoftware = softwareInfo[software] || softwareInfo.paper;
